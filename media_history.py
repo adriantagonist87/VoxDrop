@@ -25,6 +25,7 @@ def remember_result(db, job_id, kind, transcript, text_hash=None, prior_job_id=N
                (job_id,kind,prior_job_id,str(transcript) if transcript else None,text_hash))
 
 
-def previously_transcribed(db, media_hash, job_id):
+def previously_transcribed(db, media_hash, job_id, voice_revision=''):
     return db.execute("""SELECT * FROM jobs WHERE media_hash=? AND id!=?
-        AND state='done' ORDER BY finished DESC,id DESC LIMIT 1""",(media_hash,job_id)).fetchone()
+        AND state='done' AND COALESCE(json_extract(settings,'$.voice_revision'),'')=?
+        ORDER BY finished DESC,id DESC LIMIT 1""",(media_hash,job_id,voice_revision)).fetchone()

@@ -44,6 +44,19 @@ class WorkspaceTests(unittest.TestCase):
         self.controller.changed.emit()
         return settings
 
+    def test_voice_settings_create_profile_and_toggle_participation(self):
+        self.queue_fixture(); self.seed_config()
+        self.window.resize(1010, 630)
+        QTest.qWait(60)
+        self.click('settingsButton'); self.click('voiceSettingsTab')
+        self.click('newVoiceProfile')
+        self.window.findChild(QObject, 'voiceDisplayName').setProperty('text', 'Teststimme')
+        self.click('voiceConsent'); self.click('confirmVoiceName')
+        voices = self.controller.voice_tools
+        self.assertEqual(voices.store.profiles()[0]['name'], 'Teststimme')
+        self.click('enableVoiceProfile')
+        self.assertFalse(voices.store.profiles()[0]['enabled'])
+
     def test_import_export_page_has_independent_checkboxes_and_confirmation(self):
         self.queue_fixture(); self.seed_config()
         self.window.resize(1010, 630)

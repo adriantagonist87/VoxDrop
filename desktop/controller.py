@@ -16,6 +16,7 @@ from file_actions import reveal_in_explorer
 from audio_preview import AudioPreview
 from transcript_search import path_matches, run_content_search, transcript_path, history_category
 from model_inventory import inventory, model_use, remove_model
+from voice_tools import VoiceTools
 from command_process import CommandProcesses
 from rows_model import StableRows
 from network_wait import NetworkPermissionError, retry_network_permission
@@ -359,10 +360,12 @@ class Controller(QObject):
     gpuName = Property(str, lambda self: GPU_NAME[GPU], constant=True)
     gpuValue = Property(str, lambda self: GPU, constant=True)
     nativePlatform = Property(str, lambda self: sys.platform, constant=True)
+    voiceTools = Property(QObject, lambda self: self.voice_tools, constant=True)
 
     def __init__(self, *, preview=False):
         super().__init__()
         COMMANDS.reset()
+        self.voice_tools = VoiceTools(self, PROFILE, MODEL_DATA, ENGINE, COMMANDS)
         self.quitting=False
         self.shutdown_complete=False
         self.playback_stopping=False
@@ -1477,6 +1480,7 @@ class Controller(QObject):
         return self.tray is not None and self.tray.isVisible()
 
     def cancelForegroundWork(self):
+        self.voice_tools.shutdown()
         self.closeDetails()
         self.download_generation+=1
         self.server_generation+=1

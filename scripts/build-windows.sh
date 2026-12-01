@@ -30,7 +30,7 @@ rsync -a --exclude='__pycache__/' --exclude='*.pyc' "$project/desktop/" "$app/De
 cp "$project/macos/VoxDropLogo.png" "$app/assets/"
 cp "$project/assets/VoxDrop.ico" "$app/assets/"
 for source in watch_service.py voxdrop.py model_download.py transcription_worker.py silence.py smb_paths.py platform_io.py gpu_budget.py queue_control.py media_history.py history_store.py record_delete.py model_inventory.py app_lifecycle.py runtime_logs.py login_agent.py \
-    qwen_backend.py qwen_cuda.py qwen-models.json qwen-windows-models.json speaker_diarization.py; do
+    qwen_backend.py qwen_cuda.py qwen-models.json qwen-windows-models.json voice_profiles.py voice_recognition.py speaker_diarization.py; do
     cp "$project/$source" "$app/Engine/"
 done
 rsync -a --exclude='__pycache__/' --exclude='*.pyc' "$runtime/aTrain/aTrain_core" "$app/Engine/"

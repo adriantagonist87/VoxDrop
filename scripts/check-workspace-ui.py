@@ -148,7 +148,7 @@ def main():
         view=item('queueList');assert view.height()>=330
         click('historyTab');capture('history-minimum')
         window.setProperty('workTab',0)
-        for tab,name in enumerate(('transcription','folders','app','import-export','models')):
+        for tab,name in enumerate(('transcription','folders','app','import-export','models','voice-profiles')):
             window.setProperty('settingsOpen',True);window.setProperty('settingsTab',tab)
             capture('settings-'+name+'-minimum')
             scroll=window.findChild(QObject,'settingsScroll').property('contentItem')

@@ -71,6 +71,8 @@ def main():
         QMessageBox.critical(None, "VoxDrop", server.errorString())
         return 1
 
+    from voice_tools import clean_voice_work
+    clean_voice_work(PROFILE)
     controller = Controller()
     quit_interceptor = QuitInterceptor(controller, app)
     app.installEventFilter(quit_interceptor)

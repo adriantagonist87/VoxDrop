@@ -86,12 +86,14 @@ def cuda_driver_failed(error):
     ))
 
 
-def run_transcription(media, *, report, measurements, cancelled=None, gpu_budget_config=None, **settings):
+def run_transcription(media, *, report, measurements, cancelled=None, gpu_budget_config=None, voice_people=None, **settings):
     data_dir = os.environ.get("ATRAIN_USER_DIR", str(DEFAULT_DATA))
     with tempfile.TemporaryDirectory(
         dir=media.parent, prefix="transcription-"
     ) as directory:
         result = Path(directory) / "result.json"
+        if voice_people:
+            (result.parent / "voices.json").write_text(json.dumps(voice_people), encoding="utf-8")
         command = [
             sys.executable,
             "-BEs",
@@ -192,10 +194,14 @@ def main(data_dir, media, result, options):
     configure_runtime(Path(data_dir))
     measurements = {}
     try:
+        settings = json.loads(options)
+        snapshot = Path(result).with_name("voices.json")
+        if snapshot.exists():
+            settings["voice_people"] = json.loads(snapshot.read_text(encoding="utf-8"))
         with model_use(Path(data_dir)):
             text = transcribe(
                 Path(media),
-                **json.loads(options),
+                **settings,
                 report=lambda phase, fraction: emit(phase=phase, fraction=fraction),
                 measurements=measurements,
             )
