@@ -1,5 +1,11 @@
 # Entwicklung auf macOS und Windows
 
+## Mac 1.6.0 Build 28
+
+Für den Audioplayer benötigt die vorhandene 1.5-Laufzeit das in `desktop/requirements-macos.txt` gepinnte Addons-Wheel. Vor einem Build mit `--runtime-from` die drei dort aufgeführten Pakete über den Desktop-Schritt aus `scripts/bootstrap.sh` samt Hashprüfung in `.runtime/desktop-packages` installieren. Der Build übernimmt die Qt-Multimedia-Bindung, ihre Framework- und Codec-Dateien und die beiden Medienplugins in die Arbeitskopie. Der Installer legt die temporäre signaturgeprüfte App im vorhandenen Programmordner `VoxDrop` ab. So kann dessen Eigentümer ein Update auch dann durchführen, wenn nur Administratoren direkt in `/Applications` schreiben dürfen.
+
+Für den unten beschriebenen nativen Testlauf mit dem Bundle-Interpreter zusätzlich `PYTHONDONTWRITEBYTECODE=1` exportieren. Einige synthetische Kindprozesse der Testsuite starten Python ohne `-B` und erzeugen sonst nachträglich Bytecode im signierten Prüfpaket. Vor und nach der Abnahme mit `codesign --verify --deep --strict` prüfen. Der Paketprüfer `scripts/check-macos-app.py` übt alle drei Entscheidungen des Stoppdialogs aus. `scripts/check-macos-smb.py` prüft zusätzlich die verweigerte Löschvorschau auf der Freigabe. Die Mac-Papierkorbprüfung verwendet das native Merkmal für lokale Dateisysteme auch bei anderen Netzwerkprotokollen.
+
 ## Gemeinsame Vorschau für mehrere Löschvorgänge
 
 `prepare-delete-record JOB_ID [JOB_ID ...]` ermittelt die verknüpften Vorgänge, dedupliziert Dateipfade und speichert die gemeinsame Auswahl im bestätigbaren Journal. `delete-record TOKEN --keep-original` und die Bestätigung ohne Option gelten für die gesamte Vorschau. Eine Modelllöschung im Leerlauf verwendet weiterhin die bestehenden Modell- und SQLite-Sperren. [Datensatzlöschung](DATENSATZ_LOESCHEN.md) · [Modellverwaltung](MODELLVERWALTUNG.md)

@@ -1,5 +1,21 @@
 # Projektstatus VoxDrop
 
+## Mac mini auf Windows-Stable-Funktionsstand, 1. Dezember 2026
+
+Auf dem Mac mini ist **1.6.0 Build 28** installiert. Das veröffentlichte Windows-Manifest für 1.6.0 Revision 2 nennt `5aed5c184cefeb27b0cde2f375c65a39623be99a`, der Tag noch Revision 1. Der Integrationsbranch `macos/stable-1.6-speaker-plan` führt den Paketcommit mit dem abgeholten `origin/main` (`18b3d1a40de95d9437987436404e237d44e69d5a`) zusammen. Der öffentliche Mac-Download ist weiterhin 1.5.0. Sein Manifest stimmte mit den 44 Programmdateien der vorher installierten App überein. [Windows-Release](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.6.0-windows) · [Mac-Download](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.5.0)
+
+**Installationsnachweis.** macOS 27.2 arm64, Python 3.12.13, Qt 6.10.2. Der installierte Build stammt aus `86b3b127797dcd8bc897a8b5ef07013dd59951f5`. Seine 52 eigenen Paketdateien sind bytegleich zum Funktionstest auf `22facf48958bb70af14f7ae4694f155849e1d7dd`. Manifest und tiefe Signaturprüfung bestanden. Vor dem Austausch wurden die vorige App, Konfiguration, Layout, SQLite-Datenbanken und Anmeldung lokal gesichert. Nachher stimmten Konfiguration und Layout byteweise, der Anmeldeeintrag inhaltlich und alle drei Auftragszeilen vollständig überein. Bei 106 Modell- und Cacheeinträgen blieben Inode, Größe und Änderungszeit erhalten. SQLite-Integrität und Fremdschlüssel bestanden.
+
+| Prüfung | Beobachtung auf dem Mac mini |
+| --- | --- |
+| Gesamtsuite auf dem installierten Quellstand | 317 Fälle in 84,032 Sekunden mit Bundle-Python und Cocoa. 306 bestanden, elf Windows-spezifische Skips. |
+| App und Transkription | Nativer Swift-Start aus der installierten App mit isoliertem Profil. Automatische Wiederaufnahme nach Dienst- und GUI-Verlust. Qwen auf Metal, dreifache DOVER-Fusion, sofortiger Stopp, geregelter Abschluss eines Auftrags, Abbruch des Stoppdialogs, Suche und Quit bestanden. Zusätzlich Whisper auf Metal mit Stilleüberspringen und einem Sprecher-Einzellauf. |
+| Oberfläche und Player | 8.000 wartende und 20.000 historische Einträge, alle fünf Einstellungsgruppen, Mindestfenster, 125/150 % Qt-Skalierung, keine QML-Meldungen in der Layoutprüfung. WAV-, FLV- und Opus-Wiedergabe, Seek, Tempo mit Tonhöhenkorrektur sowie Dateifreigabe geprüft. |
+| Medien und Papierkorb | Echter rekursiver SMB-Drop und Neutranskription neben unverändertem Original. Löschvorschau auf SMB verweigert. Zwei lokale Mehrfachlöschungen mit und ohne Erhalt der Originale, alle sechs künstlichen Papierkorbdateien wiederhergestellt. |
+| Modelle | Erfolgreiche API- und Dateiserverprüfungen für Qwen, Aligner und Sprecher. Frischer Sprecherdownload inklusive Transferanzeige und Prüfsummen in einem Testspeicher. Bestätigtes Entfernen im Leerlauf mit synthetischem Modell und verlinktem HF-Snapshot. |
+
+Der vorliegende native Windows-Abnahmebericht gehört zum veröffentlichten Windows-Paket. Der Windows-Pflichtcheck für den neuen Integrationsbranch steht aus. Das neue Kapitel für persönliche Stimmen beschreibt den geplanten Dateiimport, Mikrofonassistenten, Modellvergleich und die Abnahme mit getrennten Aufnahmen. [Persönliche Stimmprofile](PERSOENLICHE_STIMMPROFILE.md)
+
 ## Windows Stable 1.6.0, korrigierter Download vom 26.11.2026
 
 Der vorhandene GitHub-Release liefert die Korrekturen zur Mehrfachauswahl im Verlauf, zum Erhalt von Originaldateien und zur Modelllöschung bei Leerlauf. Paket-Commit `5aed5c184cefeb27b0cde2f375c65a39623be99a`. Alle vier Dateien wurden unter den bisherigen Downloadadressen ersetzt und öffentlich per SHA-256 verifiziert. Der Git-Tag dokumentiert den ursprünglichen Paketstand. 303 Windows-Tests bestanden. EXE-Start und beide Löschdialoge nativ am neuen Paket geprüft. [Release](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.6.0-windows) · [Manifest und Prüfstand](WINDOWS_1.6.0.md)
