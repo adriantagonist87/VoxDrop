@@ -35,6 +35,10 @@ Für die Rückkehr zur GPU wähle unter **Einstellungen → Transkription** das 
 - **Aufträge steuern und Ergebnisse wiederfinden.** Ändere die Reihenfolge, halte die Verarbeitung an oder starte einen Auftrag erneut. Suche im Verlauf nach Dateinamen oder im Transkripttext. Eine erneute Transkription erhält eine eigene TXT-Datei.
 - **Daten sichern und mitnehmen.** Unter **Einstellungen → Import & Export** kannst du Einstellungen, Verlauf und Warteschlange sichern. Modelle sowie Aufnahmen und TXT-Dateien lassen sich separat dazuwählen. Der Import zeigt dir vorab die enthaltenen Daten und lässt dich Ordner auf dem Zielgerät zuordnen.
 
+### Geplant · Persönliche Stimmprofile
+
+Über einen eigenen Einstellungsreiter soll jede Person eine Soloaufnahme laden oder einen längeren Text am Mikrofon vorlesen können. VoxDrop soll daraus lokal ein Stimmprofil bilden und bei eindeutiger Übereinstimmung den hinterlegten Namen ins Transkript schreiben. Gäste und unsichere Treffer behalten eine nummerierte Sprecherbezeichnung. [Modellwahl, Ablauf und Prüfplan](docs/PERSOENLICHE_STIMMPROFILE.md)
+
 ## Ein Blick in die App
 
 TGA-Schulungen, Software-Supportvideos und interne Freitagsrunden in einer Arbeitsübersicht. Alle Beispieldateien und angezeigten Auftragsdaten sind fiktiv.
