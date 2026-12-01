@@ -70,6 +70,7 @@ class ModelMigrationTests(unittest.TestCase):
             def run(*args):
                 if str(args[0]) == "/usr/bin/ditto":
                     import shutil
+                    self.assertEqual(args[2].parent.parent, applications / "VoxDrop")
                     shutil.copytree(args[1], args[2])
                 return ""
 
