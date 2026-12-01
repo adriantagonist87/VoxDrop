@@ -46,6 +46,17 @@ if [ -n "$runtime_source" ]; then
     for directory in Python QwenPackages DoverPackages; do
         rsync -a --exclude='__pycache__/' --exclude='*.pyc' "$runtime_source/$directory/" "$resources/$directory/"
     done
+    # Builds up to 1.5 shipped Qt Essentials only. Add the pinned playback
+    # components to the staged copy when reusing one of those runtimes.
+    bundled_packages="$resources/Python/lib/python3.12/site-packages"
+    if [ ! -f "$bundled_packages/PySide6/QtMultimedia.abi3.so" ]; then
+        (
+            cd "$desktop_packages"
+            rsync -aR PySide6/QtMultimedia.abi3.so PySide6/Qt/lib/QtMultimedia.framework \
+                PySide6/Qt/plugins/multimedia PySide6/Qt/lib/libav*.dylib \
+                PySide6/Qt/lib/libsw*.dylib pyside6_addons-6.10.2.dist-info "$bundled_packages/"
+        )
+    fi
 else
 python_home=$("$python" -BEs -c 'import sys; print(sys.base_prefix)')
 packages=$("$python" -BEs -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
