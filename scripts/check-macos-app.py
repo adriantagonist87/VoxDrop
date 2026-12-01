@@ -85,6 +85,9 @@ def main():
         if active_id not in before:
             before.insert(0,active_id)
         click_button('queuePlaybackButton')
+        QTest.qWait(200);click_button('cancelStopProcessingButton');QTest.qWait(200)
+        assert not api.snapshot.get('queue_paused') and api.snapshot['current']['id']==active_id
+        click_button('queuePlaybackButton')
         QTest.qWait(200)
         started=time.monotonic();click_button('stopProcessingNowButton')
         wait(lambda:api.snapshot.get('queue_paused') and not api.snapshot.get('current') and not api.state['processingStopping'],'stop')
@@ -96,6 +99,13 @@ def main():
         click_button('queuePlaybackButton')
         wait(lambda:api.snapshot.get('current') is not None,'resumed inference')
         assert not module.read_settings()['monitoring']
+        click_button('queuePlaybackButton')
+        QTest.qWait(200);click_button('finishCurrentThenPauseButton')
+        wait(lambda:api.snapshot.get('queue_paused') and not api.snapshot.get('current')
+             and sum(path.with_suffix('.txt').exists() for path in media)==1,
+             'finish one recording then pause',90)
+        report['cancel_and_graceful_stop']=True
+        click_button('queuePlaybackButton')
         wait(lambda:all(path.with_suffix('.txt').is_file() for path in media)
              and not api.snapshot.get('current') and not api.snapshot.get('waiting'), 'real export and content reuse',90)
         for path in media:

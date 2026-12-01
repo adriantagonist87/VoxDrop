@@ -21,11 +21,13 @@ def main():
     share=args.share.resolve();folder=Path(tempfile.mkdtemp(prefix='VoxDrop-Mac-Abnahme-',dir=share))
     resources=args.app.resolve()/'Contents/Resources';python=resources/'Python/bin/python3.12';engine=resources/'Engine/watch_service.py'
     report=dict(passed=False)
-    def run(*arguments):
+    def run(*arguments, expect_error=None):
         result=subprocess.run([str(python),'-BEs','-Xutf8',str(engine),'--state-dir',str(state),
             '--model-data',str(args.models.resolve()),*map(str,arguments)],capture_output=True,text=True,timeout=120)
         with (root/'process.log').open('a') as log:log.write(result.stdout+result.stderr)
-        if result.returncode:raise RuntimeError('SMB test command failed; inspect private process.log')
+        if expect_error:
+            assert result.returncode and expect_error in result.stderr+result.stdout
+        elif result.returncode:raise RuntimeError('SMB test command failed; inspect private process.log')
         return result.stdout
     try:
         nested=folder/'Unterordner';nested.mkdir()
@@ -41,6 +43,9 @@ def main():
         report['recursive_smb_drop_exported_beside_unchanged_original']=True
         with sqlite3.connect(state/'jobs.sqlite3') as db:
             identifier=db.execute('SELECT id FROM jobs').fetchone()[0]
+        run('prepare-delete-record',identifier,expect_error='Netzlaufwerken')
+        assert text.is_file() and hashlib.sha256(media.read_bytes()).hexdigest()==original
+        report['network_trash_refused']=True
         saved=hashlib.sha256(text.read_bytes()).hexdigest()
         run('retranscribe',identifier,config);run('run',config,'--once')
         transcripts=[p for p in nested.glob('*.txt') if not p.name.startswith('.')]

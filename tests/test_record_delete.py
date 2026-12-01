@@ -1,6 +1,7 @@
 from contextlib import closing
 import hashlib
 import json
+import sys
 from pathlib import Path
 import tempfile
 from threading import Event
@@ -201,7 +202,9 @@ class RecordDeleteTests(unittest.TestCase):
 
     def test_network_paths_are_refused_before_any_mutation(self):
         identifier,source,text=self.add()
-        with patch.object(deletion,'on_network_volume',return_value=True):
+        remote = (patch('record_delete.subprocess.check_output', return_value=b'')
+                  if sys.platform == 'darwin' else patch.object(deletion,'on_network_volume',return_value=True))
+        with remote:
             with self.assertRaisesRegex(ValueError,'Netzlaufwerken'):deletion.prepare(self.db,self.state,identifier)
         self.assertTrue(source.exists() and text.exists())
 

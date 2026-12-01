@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import sqlite3
 import stat
+import subprocess
+import sys
 import tempfile
 import time
 import uuid
@@ -102,7 +104,30 @@ def fingerprint(path,*,directory=False):
 
 
 def check_network(path):
-    if on_network_volume(path) or on_network_volume(path.resolve(strict=False)):
+    canonical = path.resolve(strict=False)
+    if sys.platform == 'darwin':
+        # BSD find consults the kernel's MNT_LOCAL flag, including for NFS
+        # and WebDAV. -prune probes only this entry. Missing TXT files can
+        # still be cleaned from history when their volume is available.
+        probe = canonical
+        while True:
+            try:
+                probe.stat()
+                break
+            except FileNotFoundError:
+                if probe == probe.parent:
+                    raise
+                probe = probe.parent
+        try:
+            remote = (probe == Path('/Volumes') or not subprocess.check_output(
+                ['/usr/bin/find', str(probe), '-prune', '-fstype', 'local', '-print0'],
+                timeout=5,
+            ))
+        except subprocess.SubprocessError as error:
+            raise OSError('Der Datenträger konnte nicht geprüft werden.') from error
+    else:
+        remote = on_network_volume(path) or on_network_volume(canonical)
+    if remote:
         raise ValueError('Löschen auf Netzlaufwerken ist deaktiviert: Dort steht kein verlässlich nutzbarer Betriebssystem-Papierkorb bereit. Dateien und Datensätze bleiben erhalten.\n'+str(path))
 
 
