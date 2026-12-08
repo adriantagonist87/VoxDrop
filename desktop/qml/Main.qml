@@ -686,6 +686,7 @@ ApplicationWindow {
                         AppActionButton { objectName: "folderSettingsTab"; text: "Ordner & Überwachung"; checked: window.settingsTab === 1; onClicked: window.settingsTab = 1 }
                         AppActionButton { objectName: "appSettingsTab"; text: "App & Daten"; checked: window.settingsTab === 2; onClicked: window.settingsTab = 2 }
                         AppActionButton { objectName: "modelSettingsTab"; text: "Modelle"; checked: window.settingsTab === 4; onClicked: window.settingsTab = 4 }
+                        AppActionButton { objectName: "voiceSettingsTab"; text: "Stimmprofile"; checked: window.settingsTab === 5; onClicked: window.openSettings(5) }
                         AppActionButton { objectName: "transferSettingsTab"; text: "Import & Export"; checked: window.settingsTab === 3; onClicked: window.settingsTab = 3 }
                     }
                     ScrollView {
@@ -960,6 +961,31 @@ ApplicationWindow {
                                 Layout.fillWidth: true; visible: window.settingsTab === 2; spacing: 14
                                 Heading { text: "App & Fenster"; font.pixelSize: 14 }
                                 Muted { text: api.buildInformation; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
+                                ColumnLayout {
+                                    id: appUpdateControls
+                                    Layout.fillWidth: true
+                                    visible: api.appUpdates.state.enabled
+                                    property var update: api.appUpdates.state
+                                    Heading { text: "App-Updates"; font.pixelSize: 14 }
+                                    Copy { Layout.fillWidth: true; visible: text.length > 0; text: appUpdateControls.update.message }
+                                    AppActionButton {
+                                        objectName: "checkAppUpdatesButton"
+                                        text: "Nach Updates suchen"
+                                        visible: appUpdateControls.update.mode === "idle" || appUpdateControls.update.mode === "available"
+                                        onClicked: api.appUpdates.check()
+                                    }
+                                    AppActionButton {
+                                        text: "Update herunterladen"
+                                        visible: appUpdateControls.update.mode === "available"
+                                        onClicked: api.appUpdates.download()
+                                    }
+                                    AppActionButton {
+                                        text: "Aktualisieren und neu starten"
+                                        visible: appUpdateControls.update.mode === "downloaded"
+                                        enabled: viewState.ready && !viewState.busy && !viewState.settingsDirty
+                                        onClicked: api.appUpdates.restart()
+                                    }
+                                }
                                 Toggle {
                                     text: "Automatisch bei Anmeldung starten (wirkt sofort)"
                                     Layout.fillWidth: true
@@ -1056,6 +1082,126 @@ ApplicationWindow {
                                     }
                                 }
                                 AppActionButton { text: "Zu den Download-Optionen"; onClicked: window.openSettings(0) }
+                            }
+
+                            ColumnLayout {
+                                id: voices
+                                objectName: "voiceSettings"
+                                Layout.fillWidth: true
+                                visible: window.settingsTab === 5
+                                spacing: 10
+                                readonly property var tools: api.voiceTools
+                                readonly property var info: tools.state
+                                readonly property var person: tools.profiles[profilePicker.currentIndex] || ({})
+                                readonly property bool locked: info.busy || info.pending > 0 || info.recording || info.waiting || info.recorded
+                                property bool reading: false
+                                property bool showSamples: false
+                                function selectedIndex() {
+                                    const list = tools.profiles
+                                    for (let i=0; i<list.length; ++i)
+                                        if (list[i].id === info.selected) return i
+                                    return -1
+                                }
+                                onVisibleChanged: {
+                                    if (!tools) return
+                                    if (visible) tools.open()
+                                    else tools.leave()
+                                }
+                                Connections {
+                                    target: window
+                                    function onVisibleChanged() { if (!window.visible) voices.tools.leave() }
+                                    function onSettingsOpenChanged() {
+                                        if (!window.settingsOpen) voices.tools.leave()
+                                        else if (window.settingsTab === 5) voices.tools.open()
+                                    }
+                                }
+
+                                Heading { text: "Persönliche Stimmprofile" }
+                                Copy { Layout.fillWidth: true; text: "Bei eingeschalteter Sprechererkennung erscheinen die Namen aktiver Profile im Transkript. Unsichere Stimmen behalten ihre Sprechernummer." }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Picker {
+                                        id: profilePicker; objectName: "voiceProfilePicker"
+                                        Layout.fillWidth: true; Accessible.name: "Stimmprofil auswählen"
+                                        enabled: !voices.locked && count > 0
+                                        model: voices.tools.profiles; textRole: "name"
+                                        currentIndex: voices.selectedIndex()
+                                        displayText: count ? currentText : "Noch kein Stimmprofil"
+                                        onActivated: function(index) { voices.tools.select(model[index].id); voices.showSamples = false }
+                                    }
+                                    AppActionButton { objectName: "newVoiceProfile"; text: "Profil anlegen …"; primary: !profilePicker.count; enabled: !voices.locked; onClicked: voiceNameDialog.editName(false) }
+                                    AppActionButton { text: "Profil importieren …"; enabled: !voices.locked; onClicked: voices.tools.importProfile() }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    visible: Boolean(voices.person.id)
+                                    RowLayout {
+                                        Toggle {
+                                            objectName: "enableVoiceProfile"; text: "Im Transkript verwenden"
+                                            checked: Boolean(voices.person.enabled); enabled: !voices.locked
+                                            onClicked: voices.tools.enable(checked)
+                                        }
+                                        AppActionButton { text: "Umbenennen …"; enabled: !voices.locked; onClicked: voiceNameDialog.editName(true) }
+                                        AppActionButton { text: "Exportieren …"; enabled: !voices.locked && voices.person.count > 0; onClicked: voices.tools.exportProfile() }
+                                        AppActionButton { text: "Profil löschen …"; enabled: !voices.locked; onClicked: deleteVoice.ask("") }
+                                    }
+                                    Heading { text: "Stimme anlernen"; font.pixelSize: 15; Layout.topMargin: 8 }
+                                    Muted { Layout.fillWidth: true; text: "Pro Datei oder Lesung soll nur die ausgewählte Person sprechen. Als Einstieg eignen sich drei Soloaufnahmen von je 30–60 Sekunden." }
+                                    RowLayout {
+                                        AppActionButton { objectName: "learnVoiceFiles"; text: "Soloaufnahmen hinzufügen …"; primary: true; enabled: !voices.locked; onClicked: voices.tools.chooseAudio(false) }
+                                        AppActionButton { text: "Text vorlesen"; checked: voices.reading; enabled: !voices.locked; onClicked: { voices.reading = !voices.reading; if (voices.reading) voices.tools.microphones() } }
+                                        AppActionButton { text: "Testaufnahme prüfen …"; enabled: !voices.locked && voices.person.count > 0; onClicked: voices.tools.chooseAudio(true) }
+                                    }
+                                    ColumnLayout {
+                                        visible: voices.reading
+                                        Layout.fillWidth: true
+                                        Muted { Layout.fillWidth: true; text: "Lies in deinem normalen Tempo. Pausen sind erlaubt. Du kannst auch frei weitererzählen." }
+                                        Copy {
+                                            Layout.fillWidth: true; Layout.maximumWidth: 720
+                                            text: "Als ich heute Morgen das Fenster öffnete, war die Straße noch still. Vor dem Haus stand ein Fahrrad, auf dessen Sattel die letzten Regentropfen glänzten. Ich zog mir eine Jacke an und ging zum Bäcker. Unterwegs begegnete mir eine Nachbarin. Sie blieb stehen und fragte, welchen Weg sie zum neuen Wochenmarkt nehmen sollte. Wir beschlossen, gemeinsam hinzugehen.\n\nAuf dem Platz roch es nach Brot und frischen Kräutern. Ein Händler stapelte Äpfel in einer Holzkiste, und hinter uns versuchte jemand, einen großen Schirm aufzuklappen. Ich hörte eine Weile zu und dachte darüber nach, was ich am Abend kochen wollte. Später gingen wir am Fluss entlang zurück. Der Wind hatte nachgelassen, und zwischen den Wolken kam die Sonne hervor.\n\nWieder zu Hause legte ich die Einkäufe auf den Tisch und stellte Wasser für einen Tee auf. Wenn ich jetzt von meinem eigenen Tag erzähle, kann ich mir Zeit lassen. Was habe ich gesehen, mit wem habe ich gesprochen, und worauf freue ich mich morgen?"
+                                        }
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Picker { id: micPicker; Layout.fillWidth: true; Accessible.name: "Mikrofon"; model: voices.tools.devices; enabled: !voices.locked; displayText: count ? currentText : "Kein Mikrofon verfügbar" }
+                                            AppActionButton { text: "Geräte aktualisieren"; enabled: !voices.locked; onClicked: voices.tools.microphones() }
+                                        }
+                                        RowLayout {
+                                            AppActionButton { objectName: "startVoiceRecording"; text: "Aufnahme starten"; enabled: !voices.locked && micPicker.count > 0; onClicked: voices.tools.record(micPicker.currentIndex) }
+                                            AppActionButton { visible: voices.info.recording; text: voices.info.paused ? "Fortsetzen" : "Pause"; onClicked: voices.tools.pause() }
+                                            AppActionButton { visible: voices.info.recording || voices.info.waiting; text: "Stopp"; onClicked: voices.tools.stop() }
+                                            Copy { visible: voices.info.recording || voices.info.recorded; text: voices.info.seconds + " s aufgenommen" }
+                                            ProgressBar { visible: voices.info.recording; Accessible.name: "Mikrofonpegel"; value: voices.info.peak; Layout.preferredWidth: 85 }
+                                        }
+                                        Muted { visible: voices.info.waiting; text: "Mikrofonfreigabe von macOS ausstehend …" }
+                                        RowLayout {
+                                            visible: voices.info.recorded && !voices.info.busy && !voices.info.pending
+                                            AppActionButton { text: voices.info.playing ? "Wiedergabe stoppen" : "Probehören"; onClicked: voices.tools.listen() }
+                                            AppActionButton { text: "Aufnahme auswerten"; primary: true; onClicked: voices.tools.learnRecording() }
+                                            AppActionButton { text: "Verwerfen"; onClicked: voices.tools.discard() }
+                                        }
+                                    }
+                                    RowLayout {
+                                        visible: voices.info.pending > 0
+                                        Copy { text: voices.info.pending + " Probe(n) · " + voices.info.usedSeconds + " s ausgewertete Sprache" }
+                                        AppActionButton { objectName: "saveVoiceSamples"; text: "Proben speichern"; primary: true; onClicked: voices.tools.save() }
+                                        AppActionButton { text: "Verwerfen"; onClicked: voices.tools.discard() }
+                                    }
+                                    AppActionButton { visible: Boolean(voices.info.analyzing); text: "Auswertung abbrechen"; onClicked: voices.tools.cancelAnalysis() }
+                                    AppActionButton {
+                                        text: (voices.person.count || 0) + " gespeicherte Proben"; enabled: !voices.locked && voices.person.count > 0
+                                        checked: voices.showSamples; onClicked: voices.showSamples = !voices.showSamples
+                                    }
+                                    Repeater {
+                                        model: voices.showSamples ? voices.tools.samples : []
+                                        RowLayout {
+                                            required property var modelData
+                                            required property int index
+                                            Copy { text: "Probe " + (index + 1) + " · " + (modelData.windows * 3) + " s" }
+                                            AppActionButton { text: "Probe entfernen …"; enabled: !voices.locked; onClicked: deleteVoice.ask(modelData.id) }
+                                        }
+                                    }
+                                }
+                                Copy { objectName: "voiceStatus"; visible: text.length > 0; Layout.fillWidth: true; text: voices.info.status }
                             }
 
                             ColumnLayout {
@@ -1225,6 +1371,40 @@ ApplicationWindow {
             clip: true; contentWidth: availableWidth
             TextArea { objectName: "feedbackText"; width: feedbackScroll.availableWidth; readOnly: true; selectByMouse: true; color: window.textColor; wrapMode: TextEdit.WrapAnywhere; textFormat: TextEdit.PlainText; text: viewState.feedbackDetails; background: null }
         }
+    }
+    Dialog {
+        id: voiceNameDialog; objectName: "voiceNameDialog"
+        property bool renaming: false
+        function editName(rename) {
+            renaming = rename; voiceName.text = rename ? voices.person.name : ""; consent.checked = false
+            open(); voiceName.forceActiveFocus()
+        }
+        title: renaming ? "Stimmprofil umbenennen" : "Stimmprofil anlegen"
+        modal: true; parent: Overlay.overlay; anchors.centerIn: parent; width: 420
+        contentItem: ColumnLayout {
+            TextField { id: voiceName; objectName: "voiceDisplayName"; placeholderText: "Anzeigename im Transkript"; maximumLength: 64; Layout.fillWidth: true }
+            Toggle { id: consent; objectName: "voiceConsent"; visible: !voiceNameDialog.renaming; text: "Die Person stimmt dem Anlernen ihrer Stimme zu." }
+        }
+        footer: DialogButtonBox {
+            AppActionButton { text: "Abbrechen"; DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+            AppActionButton { objectName: "confirmVoiceName"; text: "Speichern"; primary: true; enabled: voiceName.text.trim().length > 0 && (voiceNameDialog.renaming || consent.checked); DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
+        }
+        onAccepted: { if (renaming) voices.tools.rename(voiceName.text); else voices.tools.create(voiceName.text) }
+    }
+    Dialog {
+        id: deleteVoice; property string sampleId: ""
+        function ask(sample) { sampleId = sample; open() }
+        title: sampleId ? "Stimmprobe entfernen?" : "Stimmprofil löschen?"
+        modal: true; parent: Overlay.overlay; anchors.centerIn: parent; width: 430
+        contentItem: Copy {
+            text: deleteVoice.sampleId ? "Diese Probe aus dem Profil entfernen?" :
+                "Alle gespeicherten Stimmproben von „" + (voices.person.name || "") + "“ auf diesem Gerät löschen?"
+        }
+        footer: DialogButtonBox {
+            AppActionButton { text: "Abbrechen"; DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+            AppActionButton { text: "Löschen"; errorAlert: true; DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
+        }
+        onAccepted: voices.tools.remove(sampleId)
     }
     Dialog {
         id: aboutDialog; objectName: "aboutDialog"; title: "Über VoxDrop"; modal: true

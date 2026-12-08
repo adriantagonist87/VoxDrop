@@ -40,6 +40,7 @@ from smb_paths import (
     validate_folder_path,
 )
 from transcription_worker import GraphicsTimeout, run_transcription
+from voice_profiles import VoiceStore, revision
 from runtime_logs import RollingLog
 from gpu_budget import validate_percent
 from queue_control import (
@@ -1504,7 +1505,13 @@ def next_job(
             local.with_suffix(".partial").unlink(missing_ok=True)
             media_hash = stage(job, local, cancelled=lambda: cancellation_requested(db,job_id))
             check_cancel()
-            previous=None if manual else previously_transcribed(db,media_hash,job_id)
+            people = VoiceStore(state.parent).snapshot() if settings["speakers"] else []
+            voice_revision = revision(people)
+            if settings.get("voice_revision", "") != voice_revision:
+                settings["voice_revision"] = voice_revision
+                with db:
+                    db.execute("UPDATE jobs SET settings=? WHERE id=?", (json.dumps(settings), job_id))
+            previous=None if manual else previously_transcribed(db,media_hash,job_id,voice_revision)
             cached_result=None
             if previous is not None:
                 _, previous_text=targets(previous)
@@ -1561,6 +1568,7 @@ def next_job(
                 measurements=measurements,
                 cancelled=lambda: poll_cancellation(state, job_id),
                 gpu_budget_config=config,
+                **({"voice_people": people} if people else {}),
             )
             check_cancel()
             transcript.unlink(missing_ok=True)

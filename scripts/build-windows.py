@@ -7,6 +7,7 @@ All first-party application sources come from the clean current checkout.
 import argparse
 import hashlib
 import json
+import os
 import plistlib
 import re
 import shutil
@@ -21,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENGINE = (
     "watch_service.py voxdrop.py model_download.py transcription_worker.py silence.py smb_paths.py "
     "platform_io.py gpu_budget.py queue_control.py media_history.py history_store.py record_delete.py model_inventory.py app_lifecycle.py runtime_logs.py login_agent.py qwen_backend.py qwen_cuda.py qwen-models.json "
-    "qwen-windows-models.json speaker_diarization.py"
+    "qwen-windows-models.json voice_profiles.py voice_recognition.py speaker_diarization.py"
 ).split()
 
 
@@ -113,6 +114,15 @@ def build(args):
         for source in (ROOT / "desktop").rglob("*"):
             if source.is_file() and "__pycache__" not in source.parts and source.suffix != ".pyc":
                 copy_source(source, app / "Desktop" / source.relative_to(ROOT / "desktop"))
+        (app / "Desktop/version.txt").write_text(release_version + "\n", encoding="utf-8")
+        go = os.environ.get("VOXDROP_GO", "go")
+        subprocess.run(
+            [go, "build", "-trimpath", "-buildvcs=false", "-o", str(app / "tools/VoxDropUpdater.exe"),
+             "./cmd/voxdrop-updater"], cwd=ROOT / "updater", check=True,
+            env={**os.environ, "CGO_ENABLED": "0", "GOOS": "windows", "GOARCH": "amd64"},
+        )
+        go_root = subprocess.check_output([go, "env", "GOROOT"], cwd=ROOT / "updater", text=True).strip()
+        shutil.copyfile(Path(go_root) / "LICENSE", app / "tools/Go-LICENSE.txt")
         for filename in ENGINE:
             copy_source(ROOT / filename, app / "Engine" / filename)
         for filename in ("diagnose.py", "launcher.c", "pyproject.toml", "uv.lock"):

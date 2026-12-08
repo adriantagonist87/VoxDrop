@@ -146,7 +146,7 @@ def timestamp(seconds):
     return f"[{hours:02d}:{minutes:02d}:{seconds:02d}]"
 
 
-def format_transcript(cues, *, speakers):
+def format_transcript(cues, *, speakers, names=None):
     labels = {}
     paragraphs = []
     for cue in cues:
@@ -160,7 +160,8 @@ def format_transcript(cues, *, speakers):
                 label = " Sprecher unbekannt:"
             else:
                 number = labels.setdefault(speaker, len(labels) + 1)
-                label = f" Sprecher {number}:"
+                display = (names or {}).get(speaker, f"Sprecher {number}")
+                label = f" {display}:"
         paragraphs.append(f"{timestamp(cue['start'])}{label} {words}")
     if not paragraphs:
         raise ValueError("Keine Sprache erkannt.")
@@ -274,6 +275,7 @@ def transcribe(
     measurements=None,
     skip_silence=False,
     dover_lap=False,
+    voice_people=None,
 ):
     if model not in MODELS:
         raise ValueError(f"Unbekanntes Transkriptionsmodell: {model}")
@@ -340,6 +342,7 @@ def transcribe(
         report,
         measurements,
         dover_lap=dover_lap,
+        **({"voice_people": voice_people} if voice_people else {}),
     )
 
 
@@ -354,11 +357,13 @@ def assign_speakers(
     measurements=None,
     *,
     dover_lap=False,
+    voice_people=None,
 ):
     from aTrain_core import engine
     from aTrain_core.outputs import finalize
     from aTrain_core.settings import Device
 
+    names = {}
     if speakers:
         speaker_started = time.monotonic()
         accelerator = {"metal": "Apple GPU", "cuda": "NVIDIA CUDA", "cpu": "CPU"}[
@@ -384,14 +389,29 @@ def assign_speakers(
                 )
             diarizer.to(torch.device("mps"))
         models = (diarizer._segmentation.model, diarizer._embedding.model_) if hardware in ('cuda','metal') else ()
+        if voice_people:
+            from voice_recognition import check_encoder, label_names
+            try:
+                check_encoder(Path(os.environ.get("ATRAIN_USER_DIR", DEFAULT_DATA)))
+            except (OSError, ValueError):
+                report("Stimmprofile für dieses Modell nicht verfügbar", None)
+                voice_people = None
         with pace_torch(*models, hardware=hardware):
             if dover_lap:
                 from speaker_diarization import apply_annotation, run_multiple
 
                 passes = run_multiple(diarizer, audio, speaker_count, report)
+                annotation = passes.selected
                 result = apply_annotation(passes.selected, result)
                 if measurements is not None:
                     measurements["speaker_details"] = passes.details()
+            elif voice_people:
+                import torch
+                from speaker_diarization import apply_annotation
+                waveform = {"waveform": torch.from_numpy(audio[None, :]), "sample_rate": 16000}
+                with engine._progress_hook(Progress("Sprecher zuordnen", report)) as hook:
+                    annotation = diarizer(waveform, num_speakers=speaker_count, hook=hook).speaker_diarization
+                result = apply_annotation(annotation, result)
             else:
                 result = engine.diarize(
                     diarizer,
@@ -401,9 +421,12 @@ def assign_speakers(
                     progress=Progress("Sprecher zuordnen", report),
                     log=lambda _: None,
                 )
+            if voice_people:
+                report("Stimmprofile vergleichen", None)
+                names = label_names(diarizer, annotation, audio, voice_people)
         if measurements is not None:
             measurements["speaker_seconds"] = time.monotonic() - speaker_started
-    return format_transcript(finalize(result, backend)["segments"], speakers=speakers)
+    return format_transcript(finalize(result, backend)["segments"], speakers=speakers, names=names)
 
 
 def parser():

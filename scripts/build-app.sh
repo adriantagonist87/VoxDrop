@@ -32,6 +32,15 @@ bundle="$app/Contents"
 resources="$bundle/Resources"
 mkdir -p "$bundle/MacOS" "$resources/Engine" "$resources/Python" "$resources/QwenPackages" "$stage/AppIcon.iconset"
 mkdir -p "$resources/DoverPackages"
+mkdir -p "$resources/Updater"
+go_bin=${VOXDROP_GO:-go}
+(
+    cd "$project_dir/updater"
+    CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 "$go_bin" build -trimpath -buildvcs=false \
+        -o "$resources/Updater/VoxDropUpdater" ./cmd/voxdrop-updater
+)
+cp "$("$go_bin" env GOROOT)/LICENSE" "$resources/Updater/Go-LICENSE.txt"
+/usr/bin/codesign --force --sign - --timestamp=none "$resources/Updater/VoxDropUpdater"
 cp "$project_dir/macos/Info.plist" "$bundle/Info.plist"
 cp "$project_dir/macos/VoxDropLogo.png" "$resources/VoxDropLogo.png"
 minimum=$(/usr/bin/plutil -extract LSMinimumSystemVersion raw -o - "$bundle/Info.plist")
@@ -78,8 +87,11 @@ rsync -a --exclude='__pycache__/' --exclude='*.pyc' --exclude='/bin/' \
     "$desktop_packages/" "$bundled_packages/"
 fi
 rsync -a --exclude='__pycache__/' --exclude='*.pyc' "$project_dir/desktop/" "$resources/Desktop/"
+/usr/bin/plutil -extract CFBundleShortVersionString raw -o - "$bundle/Info.plist" > "$resources/Desktop/version.txt"
+xcrun swiftc -emit-library -O -target "arm64-apple-macos$minimum" \
+    -module-cache-path "$runtime/swift-cache" -o "$resources/Desktop/Microphone.dylib" "$project_dir/macos/Microphone.swift"
 cp "$project_dir/LICENSE" "$resources/LICENSE"
-for file in watch_service.py voxdrop.py model_download.py transcription_worker.py silence.py smb_paths.py platform_io.py posix_guard.py gpu_budget.py queue_control.py media_history.py history_store.py record_delete.py model_inventory.py app_lifecycle.py runtime_logs.py login_agent.py app_upgrade.py airdrop.example.json qwen_backend.py qwen-models.json speaker_diarization.py; do
+for file in watch_service.py voxdrop.py model_download.py transcription_worker.py silence.py smb_paths.py platform_io.py posix_guard.py gpu_budget.py queue_control.py media_history.py history_store.py record_delete.py model_inventory.py app_lifecycle.py runtime_logs.py login_agent.py app_upgrade.py airdrop.example.json qwen_backend.py qwen-models.json voice_profiles.py voice_recognition.py speaker_diarization.py; do
     cp "$project_dir/$file" "$resources/Engine/"
 done
 cp "$reference/LICENSE" "$resources/Engine/aTrain-LICENSE.txt"

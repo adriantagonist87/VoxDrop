@@ -15,13 +15,15 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.6.0</string>
+	<string>1.8.0</string>
 	<key>CFBundleVersion</key>
-	<string>28</string>
+	<string>30</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>26.2</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>VoxDrop nimmt eine Sprachprobe auf, wenn du ein persönliches Stimmprofil am Mikrofon anlernst.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

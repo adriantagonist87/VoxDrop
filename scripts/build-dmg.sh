@@ -10,6 +10,7 @@ reference=$(sed -n 's/^commit=//p' "$project/scripts/bootstrap.sh")
 code_commit=$(/usr/bin/git -C "$project" rev-parse HEAD)
 /usr/bin/git -C "$project" diff --exit-code HEAD --
 output="$runtime/package/VoxDrop-$version-macOS-arm64.dmg"
+update="$runtime/package/VoxDrop-$version-macOS-arm64-update.zip"
 stage=$(mktemp -d "$runtime/package/.dmg.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 contents="$stage/contents"
@@ -65,5 +66,8 @@ EOF
 /usr/bin/hdiutil create -quiet -fs HFS+ -volname "VoxDrop $version" \
     -srcfolder "$contents" -format UDZO "$stage/VoxDrop.dmg"
 /usr/bin/hdiutil verify "$stage/VoxDrop.dmg"
+/usr/bin/ditto -c -k --keepParent "$bundle" "$stage/update.zip"
+unzip -tq "$stage/update.zip"
+mv "$stage/update.zip" "$update"
 mv "$stage/VoxDrop.dmg" "$output"
 printf '%s\n' "$output"
