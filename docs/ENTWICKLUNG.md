@@ -1,5 +1,13 @@
 # Entwicklung auf macOS und Windows
 
+## In-App-Updates ab 1.8.0
+
+Die gemeinsame Bedienung liegt in `desktop/app_updates.py`. Der separat gestartete, mit Go 1.27.4 gebaute Helfer unter `updater/` prüft den eingebetteten öffentlichen Ed25519-Schlüssel gegen `VoxDrop-update-v1.json` des neuesten stabilen GitHub-Releases. Das Manifest enthält für beide Plattformen die Version, Paketgröße und SHA-256. Der Helfer akzeptiert nur höhere Stable-Versionen und lädt die passenden Assets aus demselben Release. Mac-Updates enthalten das vollständige App-Bundle. Unter Windows tauscht der Helfer die in der ZIP enthaltenen eigenen Programmelemente aus. Modelle und Windows-Laufzeit liegen daneben.
+
+Nach dem Download pausiert die Anwendung die Queue, lässt laufende und bereits ausdrücklich gestartete Sofortaufträge fertig werden und beendet ihre Dienste. Der Helfer wartet auf den Desktop-Prozess, sichert die bisherigen Programmdateien im Staging-Ordner, startet das neue Paket und wartet auf die Bestätigung der Desktop-Einrichtung. Bei einem fehlgeschlagenen Start versucht er, die gesicherten Programmdateien zurückzusetzen. Der Neustart stellt den zuvor gespeicherten Zustand der Queue wieder her. Lokale Updatefehler stehen in `updates/helper.log` des Profils. Gatekeeper-Freigaben werden weiterhin über macOS erteilt.
+
+Für die Builder muss Go über `PATH` oder einen absoluten `VOXDROP_GO`-Pfad verfügbar sein. `scripts/build-dmg.sh` erzeugt aus derselben App zusätzlich das Mac-Update-ZIP. Die beiden ZIP-Dateien mit den in `updater/internal/feed` definierten Assetnamen in ein gemeinsames Verzeichnis legen. `go run ./cmd/sign-release SCHLÜSSEL VERSION PAKETORDNER AUSGABE` aus `updater/` signiert das gemeinsame Manifest. Der private Schlüssel verbleibt auf dem Release-Rechner außerhalb des Checkouts. Bei einer Freigabe beide Pakete und das Manifest zunächst im selben GitHub-Entwurf hochladen. `go test ./...` aus `updater/` prüft Signatur und Paketgrenzen sowie Austausch und Rücksetzung auf Windows und macOS.
+
 ## Mac 1.6.0 Build 28
 
 Für den Audioplayer benötigt die vorhandene 1.5-Laufzeit das in `desktop/requirements-macos.txt` gepinnte Addons-Wheel. Vor einem Build mit `--runtime-from` die drei dort aufgeführten Pakete über den Desktop-Schritt aus `scripts/bootstrap.sh` samt Hashprüfung in `.runtime/desktop-packages` installieren. Der Build übernimmt die Qt-Multimedia-Bindung, ihre Framework- und Codec-Dateien und die beiden Medienplugins in die Arbeitskopie. Der Installer legt die temporäre signaturgeprüfte App im vorhandenen Programmordner `VoxDrop` ab. So kann dessen Eigentümer ein Update auch dann durchführen, wenn nur Administratoren direkt in `/Applications` schreiben dürfen.

@@ -6,9 +6,9 @@ VoxDrop macht aus Audio- und Videoaufnahmen durchsuchbare Textdateien. So kannst
 
 ## Aktuelle stabile Version
 
-**VoxDrop 1.6.0** ist der stabile Stand für Windows 11 x64. Für macOS auf Apple Silicon ist **VoxDrop 1.5.0** der stabile Stand. Prüfsummen und Paketnachweise stehen bei den jeweiligen Releases. [Windows 1.6.0](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.6.0-windows) · [macOS 1.5.0](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.5.0)
+**VoxDrop 1.8.0** ist der stabile Stand für macOS auf Apple Silicon und Windows 11 x64. Prüfsummen und Paketnachweise stehen beim gemeinsamen Release. [VoxDrop 1.8.0](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.8.0)
 
-**[macOS-DMG herunterladen](https://github.com/adriantagonist87/VoxDrop/releases/download/v1.5.0/VoxDrop-1.5.0-macOS-arm64.dmg)** · **[Windows-ZIP herunterladen](https://github.com/adriantagonist87/VoxDrop/releases/download/v1.6.0-windows/VoxDrop-1.6.0-Windows-x64.zip)** · [Alle Versionen](https://github.com/adriantagonist87/VoxDrop/releases)
+**[macOS-DMG herunterladen](https://github.com/adriantagonist87/VoxDrop/releases/download/v1.8.0/VoxDrop-1.8.0-macOS-arm64.dmg)** · **[Windows-ZIP herunterladen](https://github.com/adriantagonist87/VoxDrop/releases/download/v1.8.0/VoxDrop-1.8.0-Windows-x64.zip)** · [Alle Versionen](https://github.com/adriantagonist87/VoxDrop/releases)
 
 ## Hardware und System
 
@@ -42,9 +42,9 @@ Für die Rückkehr zur GPU wähle unter **Einstellungen → Transkription** das 
 - **Modelle verwalten.** Sieh nach, welche Modelle wie viel Platz belegen, und entferne einzelne Modelle im Leerlauf. Downloads zeigen Fortschritt und Übertragungsrate. Die Erreichbarkeit der Modellserver kannst du separat prüfen.
 - **Überwachung und Verarbeitung getrennt steuern.** Schalte die Ordnerüberwachung direkt in der Arbeitsübersicht ein oder aus. Beim Stopp kannst du den laufenden Auftrag sofort unterbrechen oder ihn fertigstellen und anschließend die Warteschlange anhalten.
 
-### Geplant · Persönliche Stimmprofile
+### Persönliche Stimmprofile
 
-Über einen eigenen Einstellungsreiter soll jede Person eine Soloaufnahme laden oder einen längeren Text am Mikrofon vorlesen können. VoxDrop soll daraus lokal ein Stimmprofil bilden und bei eindeutiger Übereinstimmung den hinterlegten Namen ins Transkript schreiben. Gäste und unsichere Treffer behalten eine nummerierte Sprecherbezeichnung. [Modellwahl, Ablauf und Prüfplan](docs/PERSOENLICHE_STIMMPROFILE.md)
+Unter **Einstellungen → Stimmprofile** kannst du eine Soloaufnahme laden oder einen Text am Mikrofon vorlesen. VoxDrop erstellt daraus lokal ein Stimmprofil und schreibt bei eindeutiger Übereinstimmung den hinterlegten Namen ins Transkript. Gäste und unsichere Treffer behalten eine nummerierte Sprecherbezeichnung. [Persönliche Stimmprofile](docs/PERSOENLICHE_STIMMPROFILE.md)
 
 ## Ein Blick in die App
 
@@ -110,7 +110,11 @@ Die TGA-Schulungen landen mit ihren TXT-Dateien im Zielunterordner. Bei den Supp
 
 Sobald die Modelle eingerichtet sind, zieh eine Aufnahme ins Fenster und starte die Verarbeitung mit **▶**. Für die automatische Verarbeitung fügst du unter **Einstellungen → Ordner & Überwachung** einen Ordner hinzu und schaltest die Überwachung ein.
 
-Für ein Update beende VoxDrop vollständig. Die Datenübertragung ist unter **Einstellungen → Import & Export** verfügbar. Bewahre bei einem Windows-Update die Ordner **Laufzeit** und **Modelle** auf. [Sicherung und Gerätewechsel](docs/IMPORT_EXPORT.md)
+### Updates
+
+Ab 1.8.0 findest du **Nach Updates suchen** unter **Einstellungen → App & Daten**. Lade eine angebotene Version in VoxDrop herunter und wähle **Aktualisieren und neu starten**. Die App wartet auf laufende Verarbeitung und setzt danach den vorherigen Zustand der Warteschlange fort. Einstellungen, Verlauf, Stimmprofile und Modelle bleiben im vorhandenen Ordner. Auf dem Mac kann eine Freigabe in **Datenschutz & Sicherheit** nötig sein.
+
+Für den einmaligen Umstieg von einer älteren Version beende VoxDrop und ersetze die Programmdateien im vorhandenen Ordner. Bewahre **Modelle** und unter Windows auch **Laufzeit** auf. Die Datensicherung findest du unter **Einstellungen → Import & Export**. [Sicherung und Gerätewechsel](docs/IMPORT_EXPORT.md)
 
 ## Gemessene Laufzeit und Speichernutzung
 

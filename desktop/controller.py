@@ -17,6 +17,7 @@ from audio_preview import AudioPreview
 from transcript_search import path_matches, run_content_search, transcript_path, history_category
 from model_inventory import inventory, model_use, remove_model
 from voice_tools import VoiceTools
+from app_updates import AppUpdates
 from command_process import CommandProcesses
 from rows_model import StableRows
 from network_wait import NetworkPermissionError, retry_network_permission
@@ -366,6 +367,7 @@ class Controller(QObject):
         super().__init__()
         COMMANDS.reset()
         self.voice_tools = VoiceTools(self, PROFILE, MODEL_DATA, ENGINE, COMMANDS)
+        self.app_updates = AppUpdates(self, ROOT, PROFILE, command, COMMANDS, enabled=not preview)
         self.quitting=False
         self.shutdown_complete=False
         self.playback_stopping=False
@@ -829,6 +831,7 @@ class Controller(QObject):
     def start(self, background=False):
         if self.preview or self.busy or self.ready:
             return
+        self.app_updates.watch_trial()
         self.busy = True
         self.changed.emit()
 
@@ -839,24 +842,31 @@ class Controller(QObject):
                 and PROFILE == NATIVE_PROFILE
                 and command("prepare-app-data").strip() == "resume"
             )
+            receipt = self.app_updates.preparation_receipt()
             settings = read_settings()
             if CONFIG.is_file():
                 import psutil
                 command('stop')
                 command('start',CONFIG,'--owner-pid',os.getpid(),'--owner-created',psutil.Process().create_time())
-            return settings
+            return settings, receipt
 
-        def prepared(settings, error):
+        def prepared(result, error):
             self.busy = False
             if error:
                 self.notify(error, True)
                 return
+            settings, receipt = result
             self.draft = settings
             self.saved_config = dict(settings)
             self.paths = list(settings.get("folders", []))
             self.ready = True
+            try:
+                self.app_updates.confirm_startup(receipt)
+            except OSError as error:
+                self.notify(str(error), True)
+            else:
+                self.notify()
             self.foldersChanged.emit()
-            self.notify()
             self.timer.start()
             self.refresh()
 
@@ -1480,6 +1490,7 @@ class Controller(QObject):
         return self.tray is not None and self.tray.isVisible()
 
     def cancelForegroundWork(self):
+        self.app_updates.draining_cancel.set()
         self.voice_tools.shutdown()
         self.closeDetails()
         self.download_generation+=1
@@ -1519,6 +1530,7 @@ class Controller(QObject):
                 self.stop_command_pending=False
                 self.playback_stopping=False
                 COMMANDS.reset()
+                self.app_updates.shutdown_failed()
                 if self.tray:self.quit_action.setEnabled(True)
                 self.notify('VoxDrop konnte noch nicht vollständig beendet werden: '+error,True)
                 self.timer.start()
@@ -2270,6 +2282,10 @@ class Controller(QObject):
             "left": self.preferences.value("columns/left", 340, type=int),
             "right": self.preferences.value("columns/right", 424, type=int),
         }
+
+    @Property(QObject, constant=True)
+    def appUpdates(self):
+        return self.app_updates
 
     @Property(str, constant=True)
     def buildInformation(self):

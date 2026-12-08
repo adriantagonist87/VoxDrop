@@ -21,7 +21,7 @@ def main():
     manifest=resources/'build-info.json'
     if args.write:
         source=args.source.resolve()
-        files=[path for folder in ('Desktop','Engine') for path in (resources/folder).rglob('*')
+        files=[path for folder in ('Desktop','Engine','Updater') for path in (resources/folder).rglob('*')
                if path.is_file() and '__pycache__' not in path.parts]
         files.extend(resources/name for name in ('VoxDropLogo.png','AppIcon.icns','LICENSE'))
         info=plistlib.loads((args.app/'Contents/Info.plist').read_bytes())

@@ -961,6 +961,31 @@ ApplicationWindow {
                                 Layout.fillWidth: true; visible: window.settingsTab === 2; spacing: 14
                                 Heading { text: "App & Fenster"; font.pixelSize: 14 }
                                 Muted { text: api.buildInformation; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
+                                ColumnLayout {
+                                    id: appUpdateControls
+                                    Layout.fillWidth: true
+                                    visible: api.appUpdates.state.enabled
+                                    property var update: api.appUpdates.state
+                                    Heading { text: "App-Updates"; font.pixelSize: 14 }
+                                    Copy { Layout.fillWidth: true; visible: text.length > 0; text: appUpdateControls.update.message }
+                                    AppActionButton {
+                                        objectName: "checkAppUpdatesButton"
+                                        text: "Nach Updates suchen"
+                                        visible: appUpdateControls.update.mode === "idle" || appUpdateControls.update.mode === "available"
+                                        onClicked: api.appUpdates.check()
+                                    }
+                                    AppActionButton {
+                                        text: "Update herunterladen"
+                                        visible: appUpdateControls.update.mode === "available"
+                                        onClicked: api.appUpdates.download()
+                                    }
+                                    AppActionButton {
+                                        text: "Aktualisieren und neu starten"
+                                        visible: appUpdateControls.update.mode === "downloaded"
+                                        enabled: viewState.ready && !viewState.busy && !viewState.settingsDirty
+                                        onClicked: api.appUpdates.restart()
+                                    }
+                                }
                                 Toggle {
                                     text: "Automatisch bei Anmeldung starten (wirkt sofort)"
                                     Layout.fillWidth: true

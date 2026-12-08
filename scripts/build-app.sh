@@ -32,6 +32,15 @@ bundle="$app/Contents"
 resources="$bundle/Resources"
 mkdir -p "$bundle/MacOS" "$resources/Engine" "$resources/Python" "$resources/QwenPackages" "$stage/AppIcon.iconset"
 mkdir -p "$resources/DoverPackages"
+mkdir -p "$resources/Updater"
+go_bin=${VOXDROP_GO:-go}
+(
+    cd "$project_dir/updater"
+    CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 "$go_bin" build -trimpath -buildvcs=false \
+        -o "$resources/Updater/VoxDropUpdater" ./cmd/voxdrop-updater
+)
+cp "$("$go_bin" env GOROOT)/LICENSE" "$resources/Updater/Go-LICENSE.txt"
+/usr/bin/codesign --force --sign - --timestamp=none "$resources/Updater/VoxDropUpdater"
 cp "$project_dir/macos/Info.plist" "$bundle/Info.plist"
 cp "$project_dir/macos/VoxDropLogo.png" "$resources/VoxDropLogo.png"
 minimum=$(/usr/bin/plutil -extract LSMinimumSystemVersion raw -o - "$bundle/Info.plist")
@@ -78,6 +87,7 @@ rsync -a --exclude='__pycache__/' --exclude='*.pyc' --exclude='/bin/' \
     "$desktop_packages/" "$bundled_packages/"
 fi
 rsync -a --exclude='__pycache__/' --exclude='*.pyc' "$project_dir/desktop/" "$resources/Desktop/"
+/usr/bin/plutil -extract CFBundleShortVersionString raw -o - "$bundle/Info.plist" > "$resources/Desktop/version.txt"
 xcrun swiftc -emit-library -O -target "arm64-apple-macos$minimum" \
     -module-cache-path "$runtime/swift-cache" -o "$resources/Desktop/Microphone.dylib" "$project_dir/macos/Microphone.swift"
 cp "$project_dir/LICENSE" "$resources/LICENSE"
