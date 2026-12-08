@@ -14,14 +14,4 @@ def data_directory(profile, resources):
         and (resources / "windows/uv.lock").is_file()
     ):
         return resources / "Modelle"
-    if "VOXDROP_PROFILE" in os.environ:
-        return profile / "data"
-    app = resources.parent.parent
-    if (
-        resources.name == "Resources"
-        and resources.parent.name == "Contents"
-        and app.suffix == ".app"
-        and app.parent.name == "VoxDrop"
-    ):
-        return app.parent / "Modelle"
     return profile / "data"

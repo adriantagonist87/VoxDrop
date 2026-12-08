@@ -16,7 +16,7 @@ Der eigene kurzlebige Prozess `Engine/model_download.py` gibt strukturierte, sof
 
 Dateigrößen stammen aus der gepinnten Hub-Dateiliste bzw. dem tatsächlichen Datei-Transfer. Dateiposition, Resume-Offset und Netzwerktransfer sind getrennte Zähler. Beim gepinnten Windows-Hub **1.33.0** werden pro Datei die `tqdm_class`-Callbacks und bei Xet dessen `update_transfer` benutzt; rekonstruierte Dateibytes ergeben den Fortschritt, tatsächlich übertragene Bytes die Rate. Ein drei Sekunden umfassendes Zeitfenster glättet die Rate. Ein Prozess-lokaler Kontext setzt den HTTP-Leseblock auf 64 KiB für zeitnahe Aktualisierungen und stellt alle Downloader-Bindungen/Einstellungen auch im Fehlerfall wieder her. Vendorquellen und Abhängigkeitspins bleiben unverändert.
 
-Die bisherigen vollständigen SHA-256-Prüfungen und die atomare Qwen-Ablage bleiben maßgeblich. Vollständig vorhandene Modelle lassen sich ohne Größenauskunft oder Downloadserverzugriff erneut verifizieren. Modellgewichte und Hub-Cache bleiben im vorgesehenen Modellspeicher des App-Ordners. Keine Datenbankmigration, keine zusätzliche Laufzeit, kein neuer öffentlicher Release.
+Die bisherigen vollständigen SHA-256-Prüfungen und die atomare Qwen-Ablage bleiben maßgeblich. Vollständig vorhandene Modelle lassen sich ohne Größenauskunft oder Downloadserverzugriff erneut verifizieren. Unter macOS liegen Modellgewichte und Hub-Cache im Benutzerprofil unter `~/Library/Application Support/VoxDrop/data`, unter Windows im Modellspeicher des Programmordners. Keine Datenbankmigration, keine zusätzliche Laufzeit, kein neuer öffentlicher Release.
 
 ## Windows-Prüfstand vom 23.11.2026
 

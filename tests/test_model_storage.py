@@ -1,3 +1,4 @@
+import hashlib
 import os
 import plistlib
 import sys
@@ -10,11 +11,12 @@ from desktop.model_storage import data_directory
 
 
 class ModelStorageTests(unittest.TestCase):
-    def test_installed_mac_downloads_beside_the_signed_bundle(self):
+    def test_installed_and_translocated_mac_use_profile_data(self):
         profile = Path("/Users/test/Library/Application Support/VoxDrop")
-        resources = Path("/Applications/VoxDrop/VoxDrop.app/Contents/Resources")
         with patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(data_directory(profile, resources), Path("/Applications/VoxDrop/Modelle"))
+            for folder in ("/Applications/VoxDrop", "/private/tmp/AppTranslocation/UUID/d"):
+                resources = Path(folder) / "VoxDrop.app/Contents/Resources"
+                self.assertEqual(data_directory(profile, resources), profile / "data")
 
     def test_isolated_profile_and_explicit_store_remain_independent(self):
         profile = Path(tempfile.gettempdir()) / "voxdrop-trial"
@@ -92,36 +94,78 @@ class ModelMigrationTests(unittest.TestCase):
             self.assertFalse(models.is_symlink())
             self.assertEqual((models / "weights").read_bytes(), b"model")
 
-    def test_migration_leaves_model_bytes_only_in_application_folder(self):
-        from macos.install import migrate_models
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        base = Path(temporary.name)
+        self.old = base / "Applications/VoxDrop/Modelle"
+        self.data = base / "profile/data"
+        self.relative = Path("models/test")
+        self.weights = self.relative / "nested/weights"
+        self.config = self.relative / "config"
+        manifest = {"test": {"repo": "local/test", "revision": "rev", "files": {
+            "nested/weights": "sha256:" + hashlib.sha256(b"model").hexdigest(),
+            "config": hashlib.sha256(b"settings").hexdigest(),
+        }}}
+        self.enterContext(patch("model_inventory.model_specs", return_value=manifest))
+        self.put(self.old / self.weights, b"model")
+        self.put(self.old / self.config, b"settings")
 
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            profile = root / "profile"
-            previous = profile / "data"
-            previous.mkdir(parents=True)
-            (previous / "weights").write_bytes(b"model")
-            target = root / "VoxDrop/Modelle"
-            target.parent.mkdir()
-            self.assertTrue(migrate_models(profile, target))
-            self.assertTrue(previous.is_symlink())
-            self.assertEqual((target / "weights").read_bytes(), b"model")
-            self.assertFalse(migrate_models(profile, target))
-            (target / "weights").unlink()
-            target.rmdir()
-            self.assertFalse((previous / "weights").exists())
+    @staticmethod
+    def put(path, data):
+        path.parent.mkdir(exist_ok=True, parents=True)
+        path.write_bytes(data)
 
-    def test_conflicting_model_store_preserves_both_sources(self):
-        from macos.install import migrate_models
+    def migrate(self):
+        from app_upgrade import migrate_model_store
+        migrate_model_store(self.data, [self.old])
 
-        with tempfile.TemporaryDirectory() as directory:
-            profile = Path(directory) / "profile"
-            old = profile / "data"
-            target = Path(directory) / "VoxDrop/Modelle"
-            for folder, content in ((old, b"old"), (target, b"new")):
-                folder.mkdir(parents=True)
-                (folder / "weights").write_bytes(content)
-            with self.assertRaises(ValueError):
-                migrate_models(profile, target)
-            self.assertEqual((old / "weights").read_bytes(), b"old")
-            self.assertEqual((target / "weights").read_bytes(), b"new")
+    def test_migrates_old_installer_link_and_keeps_source_after_local_deletion(self):
+        self.data.parent.mkdir()
+        self.data.symlink_to(self.old)
+        self.migrate()
+        self.assertFalse(self.data.is_symlink())
+        self.assertEqual((self.data / self.weights).read_bytes(), b"model")
+        (self.data / self.weights).unlink()
+        self.migrate()
+        self.assertFalse((self.data / self.weights).exists())
+        self.assertEqual((self.old / self.weights).read_bytes(), b"model")
+
+    def test_repairs_from_verified_snapshot_and_preserves_intact_target(self):
+        self.put(self.data / self.config, b"settings")
+        inode = (self.data / self.config).stat().st_ino
+        self.put(self.data / self.weights, b"damaged target")
+        self.put(self.old / self.weights, b"damaged source")
+        cache = self.old / "huggingface/hub/models--local--test"
+        self.put(cache / "blobs/blob", b"model")
+        link = cache / "snapshots/rev/nested/weights"
+        link.parent.mkdir(parents=True)
+        link.symlink_to("../../../blobs/blob")
+        self.migrate()
+        self.assertEqual((self.data / self.config).stat().st_ino, inode)
+        self.assertEqual((self.data / self.weights).read_bytes(), b"model")
+        self.assertEqual((self.old / self.weights).read_bytes(), b"damaged source")
+
+    def test_copy_failure_can_be_retried_without_exposing_partial_file(self):
+        self.put(self.data / self.weights, b"previous")
+        with patch("shutil.copyfile", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                self.migrate()
+        self.assertEqual((self.data / self.weights).read_bytes(), b"previous")
+        self.assertEqual((self.old / self.weights).read_bytes(), b"model")
+        self.migrate()
+        self.assertEqual((self.data / self.weights).read_bytes(), b"model")
+
+    def test_bad_source_is_not_published_or_removed(self):
+        self.put(self.old / self.weights, b"truncated")
+        self.migrate()
+        self.assertFalse((self.data / self.weights).exists())
+        self.assertEqual((self.old / self.weights).read_bytes(), b"truncated")
+        self.assertEqual((self.data / self.config).read_bytes(), b"settings")
+
+    def test_unrelated_link_is_preserved(self):
+        self.data.parent.mkdir()
+        self.data.symlink_to(self.old.parent)
+        with self.assertRaisesRegex(ValueError, "Unerwartetes Ziel"):
+            self.migrate()
+        self.assertEqual(self.data.readlink(), self.old.parent)
