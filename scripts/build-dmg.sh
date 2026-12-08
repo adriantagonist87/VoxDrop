@@ -30,8 +30,10 @@ Automatic Media Transcription
 Voraussetzung ist ein Mac mit Apple Silicon und macOS $minimum oder neuer.
 
 1. Den gesamten Ordner „VoxDrop“ in den Programme-Ordner ziehen.
-   Darin „VoxDrop.app“ öffnen.
-2. Unter Einstellungen → Transkription die Modelle herunterladen.
+   Bei einem Upgrade nur „VoxDrop.app“ im vorhandenen Ordner ersetzen.
+   DMG auswerfen und „Programme → VoxDrop → VoxDrop.app“ öffnen.
+2. Unter Einstellungen → Transkription den Modellspeicher ansehen und
+   fehlende Modelle über „Modelle herunterladen“ einrichten.
 3. Für eine einmalige Transkription Ordner ins Fenster ziehen. Für die
    laufende Überwachung Ordner hinzufügen, die Ordnerüberwachung einschalten
    und mit dem Play-Knopf die Verarbeitung starten. Für SMB muss die Freigabe
@@ -44,11 +46,10 @@ Der GPU-Budgetregler gibt kooperativ Rechenzeit frei; er begrenzt nicht den RAM.
 Der einmalige Modell-Download benötigt Internet. Die Transkription und
 Sprecherzuordnung erfolgen anschließend lokal auf dem Mac.
 
-Die Modelle und der Download-Cache liegen danach unter
-VoxDrop/Modelle, neben VoxDrop.app. Zum Entfernen der App samt Modellen
-den gesamten Programmordner „VoxDrop“ löschen.
-Persönliche Einstellungen und Verlauf liegen im Benutzerordner unter
-Library/Application Support/VoxDrop.
+VoxDrop legt Modelle und Download-Cache im Benutzerprofil unter
+~/Library/Application Support/VoxDrop/data ab. Beim ersten Start übernimmt
+es geprüfte Modelldateien aus /Applications/VoxDrop/Modelle. Die Originale
+bleiben dort erhalten. Einstellungen und Verlauf liegen im selben Benutzerprofil.
 
 macOS fragt beim ersten Start möglicherweise nach einer Freigabe.
 Nach dem ersten Öffnungsversuch in Systemeinstellungen unter

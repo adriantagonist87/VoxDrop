@@ -98,9 +98,11 @@ Die TGA-Schulungen landen mit ihren TXT-Dateien im Zielunterordner. Bei den Supp
 ### macOS
 
 1. Lade die [DMG für macOS](#aktuelle-stabile-version) herunter und öffne sie im Finder.
-2. Lege in **Programme** einen Ordner namens **VoxDrop** an. Öffne den Ordner **VoxDrop** in der DMG und kopiere **VoxDrop.app direkt** in den neu angelegten Ordner. Wirf die DMG aus und starte die App aus **Programme → VoxDrop**.
+2. Ziehe bei einer Neuinstallation den gesamten Ordner **VoxDrop** aus der DMG nach **Programme**. Bei einem Upgrade ersetze nur **VoxDrop.app** im vorhandenen Ordner. Wirf die DMG aus und öffne **Programme → VoxDrop → VoxDrop.app**.
 3. Falls macOS die App beim ersten Start blockiert, schließe die Meldung mit **Fertig**. Öffne **Systemeinstellungen → Datenschutz & Sicherheit**, wähle bei VoxDrop **Dennoch öffnen** und bestätige die Abfrage.
-4. Öffne **Einstellungen → Transkription → Modelle herunterladen**. Als Modellspeicher soll **`/Applications/VoxDrop/Modelle`** angezeigt werden. Falls dort stattdessen der Benutzerordner steht, beende die App und prüfe die direkte Kopie aus Schritt 2.
+4. Öffne **Einstellungen → Transkription**. Der korrigierte Build zeigt als Modellspeicher `~/Library/Application Support/VoxDrop/data` an. Beim ersten Start prüft und übernimmt er die vorhandenen Modelle aus `/Applications/VoxDrop/Modelle`. Fehlen Modelle für die gewählte Konfiguration, wähle **Modelle herunterladen**.
+
+Die oben verlinkte DMG der Version 1.8.0 verwendet noch den Modellspeicher im Programmordner und kann den Download bei einem translozierten Start blockieren.
 
 ### Windows
 
@@ -112,7 +114,7 @@ Sobald die Modelle eingerichtet sind, zieh eine Aufnahme ins Fenster und starte 
 
 ### Updates
 
-Ab 1.8.0 findest du **Nach Updates suchen** unter **Einstellungen → App & Daten**. Lade eine angebotene Version in VoxDrop herunter und wähle **Aktualisieren und neu starten**. Die App wartet auf laufende Verarbeitung und setzt danach den vorherigen Zustand der Warteschlange fort. Einstellungen, Verlauf, Stimmprofile und Modelle bleiben im vorhandenen Ordner. Auf dem Mac kann eine Freigabe in **Datenschutz & Sicherheit** nötig sein.
+Ab 1.8.0 findest du **Nach Updates suchen** unter **Einstellungen → App & Daten**. Lade eine angebotene Version in VoxDrop herunter und wähle **Aktualisieren und neu starten**. Die App wartet auf laufende Verarbeitung und setzt danach den vorherigen Zustand der Warteschlange fort. VoxDrop erhält Einstellungen, Verlauf, Stimmprofile und vorhandene Modelle. Auf dem Mac kann eine Freigabe in **Datenschutz & Sicherheit** nötig sein.
 
 Für den einmaligen Umstieg von einer älteren Version beende VoxDrop und ersetze die Programmdateien im vorhandenen Ordner. Bewahre **Modelle** und unter Windows auch **Laufzeit** auf. Die Datensicherung findest du unter **Einstellungen → Import & Export**. [Sicherung und Gerätewechsel](docs/IMPORT_EXPORT.md)
 

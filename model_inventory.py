@@ -25,16 +25,20 @@ LABELS = {
 
 
 @lru_cache(maxsize=1)
-def catalog():
+def model_specs():
     atrain = json.loads(
         files("aTrain_core.data").joinpath("models.json").read_text(encoding="utf-8")
     )
     return {
-        **{key: (spec["repo"], tuple(spec["files"]))
-           for key, spec in qwen_backend.model_manifest().items()},
-        **{key: (atrain[key]["repo_id"], tuple(atrain[key]["files"]))
-           for key in (WHISPER, SPEAKERS)},
+        **qwen_backend.model_manifest(),
+        **{key: {"repo": atrain[key]["repo_id"], "revision": atrain[key]["revision"],
+                 "files": atrain[key]["files"]} for key in (WHISPER, SPEAKERS)},
     }
+
+
+@lru_cache(maxsize=1)
+def catalog():
+    return {key: (spec["repo"], tuple(spec["files"])) for key, spec in model_specs().items()}
 
 
 def directory(path, *, optional=False):

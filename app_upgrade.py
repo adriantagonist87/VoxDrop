@@ -1,11 +1,14 @@
-"""One-time migration from pre-1.0 macOS installations."""
+"""Migrate data from earlier macOS installations."""
 
 import fcntl
+import hashlib
 import os
 import plistlib
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -18,6 +21,68 @@ RESOURCES = Path("Contents/Resources")
 PYTHON = RESOURCES / "Python/bin/python3.12"
 WORKER = RESOURCES / "Engine/watch_service.py"
 DEFAULT_SETTINGS = RESOURCES / "Engine/airdrop.example.json"
+
+
+def matches_digest(path, expected):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest() == expected
+
+
+def copy_model_file(sources, target, expected):
+    """Publish only verified bytes. A retry can reuse every completed file."""
+    if target.is_file() and matches_digest(target, expected):
+        return
+    for source in sources:
+        if not source.is_file():
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=target.parent, prefix=".voxdrop-model-") as stage:
+            staged = Path(stage) / "file"
+            shutil.copyfile(source, staged)
+            if matches_digest(staged, expected):
+                staged.replace(target)
+                return
+            if matches_digest(source, expected):
+                raise OSError(f"Prüfsummenfehler beim Kopieren nach {target}")
+
+
+def migrate_model_store(target, legacy_stores):
+    """Import pinned files once, including usable files from pinned Hub snapshots."""
+    from model_inventory import model_specs, model_use
+
+    if target.is_symlink():
+        # The old installer linked profile/data back into Applications.
+        if target.resolve() not in {store.resolve() for store in legacy_stores}:
+            raise ValueError(f"Unerwartetes Ziel des Modellspeichers {target}: {target.resolve()}")
+        target.unlink()  # Removes only the compatibility link, never its contents.
+    target.mkdir(parents=True, exist_ok=True)
+    marker = target.parent / ".modelle-1.8-importiert"
+    if marker.is_file():
+        return
+    stores = [store.resolve() for store in legacy_stores if store.is_dir()]
+    if not stores:
+        return
+    root = target.resolve()
+    with model_use(root, exclusive=True):
+        if marker.is_file():
+            return
+        for key, spec in model_specs().items():
+            repo = "models--" + spec["repo"].replace("/", "--")
+            for name, digest in spec["files"].items():
+                destination = root / "models" / key / name
+                if destination.resolve() != destination:
+                    raise ValueError(f"Unerwarteter Symlink im Modellspeicher: {destination}")
+                sources = [
+                    path for store in stores
+                    for path in (store / "models" / key / name,
+                                 store / "huggingface/hub" / repo / "snapshots" / spec["revision"] / name)
+                    if path.resolve().is_relative_to(store)
+                ]
+                try:
+                    copy_model_file(sources, destination, digest.removeprefix("sha256:"))
+                except OSError as error:
+                    raise OSError(f"Übernahme nach {destination} fehlgeschlagen: {error}") from error
+        marker.touch()
 
 
 def previous_registration(path, support):

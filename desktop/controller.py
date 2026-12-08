@@ -1293,26 +1293,17 @@ class Controller(QObject):
         self.download_status=dict(phase='preparing',message='Dateien und Größen werden ermittelt …',servers=servers)
 
         def download():
-            app = ROOT.parent.parent
-            if (
-                sys.platform == "darwin"
-                and PROFILE == NATIVE_PROFILE
-                and app.suffix == ".app"
-                and app.parent.name != "VoxDrop"
-            ):
-                raise RuntimeError(
-                    "Ziehe den gesamten Ordner „VoxDrop“ aus der DMG in den Programme-Ordner "
-                    "und öffne darin VoxDrop.app. Dort werden auch die Modelle gespeichert."
-                )
             try:
                 MODEL_DATA.mkdir(parents=True, exist_ok=True)
                 with NamedTemporaryFile(dir=MODEL_DATA, prefix=".write-check-"):
                     pass
             except OSError as error:
-                raise RuntimeError(
-                    f"Der Modellspeicher ist nicht beschreibbar: {MODEL_DATA}. "
-                    "Installiere den VoxDrop-Ordner in einem beschreibbaren Programme-Ordner."
-                ) from error
+                message = f"Der Modellspeicher ist nicht beschreibbar: {MODEL_DATA}."
+                if sys.platform == "darwin":
+                    message = f"{message} {error}"
+                else:
+                    message += " Installiere den VoxDrop-Ordner in einem beschreibbaren Programme-Ordner."
+                raise RuntimeError(message) from error
             return retry_network_permission(
                 lambda: command("setup-models", "--model", selected, *flags,
                     progress=lambda event:self.modelDownloadProgress.emit(generation,event),cancel=self.network_cancel),

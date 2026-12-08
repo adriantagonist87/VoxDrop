@@ -28,7 +28,7 @@
 - Bei regulärer Überwachung ohne rekursive Option darf die aktivierte Zielunterordner-Option Aufnahme und Transkript gemeinsam in den gewählten Unterordner verschieben. Erhalte die vorhandenen Prüfungen, exklusiven Veröffentlichungen und Wiederanlaufpfade.
 - Bestehende Ergebnisse werden geschützt. Neutranskriptionen aus dem Verlauf erhalten eigene Ausgabedateien. Bewahre SQLite-Historie, Dateiversionsschutz und Wiederholbarkeit bei Fehlern.
 - Die Auftragsdatenbank und temporäre Arbeitskopien liegen lokal. SMB ist ein Medien-/Ergebnisordner. Verwende die am jeweiligen Betriebssystem bereits eingerichtete Freigabe und dessen Zugangsdatenverwaltung.
-- Die macOS-Distribution enthält den gemeinsamen Programmordner `VoxDrop` mit `VoxDrop.app` und dem später angelegten Modellspeicher `Modelle`. Modellgewichte und Download-Cache gehören in diesen Speicher. Erhalte bei Updates den vorhandenen Modellspeicher und die Benutzereinstellungen.
+- Die macOS-Distribution enthält den Programmordner `VoxDrop` mit `VoxDrop.app`. Modellgewichte und neuer Download-Cache gehören in `~/Library/Application Support/VoxDrop/data`. Beim Upgrade vorhandene Modelle aus `/Applications/VoxDrop/Modelle` per Prüfsumme übernehmen. Erhalte bei Updates den vorhandenen Modellspeicher und die Benutzereinstellungen.
 
 ## Entwicklung und Prüfung auf beiden Systemen
 

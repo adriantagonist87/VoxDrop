@@ -48,6 +48,28 @@ class DesktopWindowTests(unittest.TestCase):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         self.app.processEvents()
 
+    @unittest.skipUnless(sys.platform == "darwin", "macOS AppTranslocation")
+    def test_download_from_translocated_bundle_uses_displayed_profile_store(self):
+        module = self.controller_module
+        resources = Path("/private/tmp/AppTranslocation/UUID/d/VoxDrop.app/Contents/Resources")
+        self.enterContext(patch.object(module, "ROOT", resources))
+        self.enterContext(patch.object(module, "NATIVE_PROFILE", module.PROFILE))
+        self.assertEqual(self.controller.modelLocation, str(module.PROFILE / "data"))
+        self.enterContext(patch.object(self.controller, "action", side_effect=lambda op, *a, **kw: op()))
+        with patch.object(module.COMMANDS, "run", return_value=subprocess.CompletedProcess([], 0, "", "")) as run:
+            self.controller.downloadModels()
+            argv = run.call_args.args[0]
+            self.assertEqual(argv[argv.index("--model-data") + 1], self.controller.modelLocation)
+            self.assertIn("setup-models", argv)
+            self.assertTrue(module.MODEL_DATA.is_dir())
+        module.MODEL_DATA.rmdir()
+        module.MODEL_DATA.touch()
+        with patch.object(module, "command") as command, self.assertRaises(RuntimeError) as error:
+            self.controller.downloadModels()
+        command.assert_not_called()
+        self.assertIn(str(module.MODEL_DATA), str(error.exception))
+        self.assertIn(str(error.exception.__cause__), str(error.exception))
+
     def test_model_download_has_real_fraction_sizes_and_current_rate(self):
         self.window.setProperty('settingsOpen',True)
         self.window.setProperty('settingsTab',0)

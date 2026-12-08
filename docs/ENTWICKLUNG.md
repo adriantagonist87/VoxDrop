@@ -277,14 +277,14 @@ Linux ist eine offene Portierungsaufgabe. Die aktuelle Hardwareauswahl und mehre
 
 ## Daten und Konfiguration
 
-Das Desktop-Standardprofil liegt unter `~/Library/Application Support/VoxDrop` beziehungsweise `%LOCALAPPDATA%\VoxDrop`. Unter macOS liegen in einer Ordnerinstallation Modellgewichte und Download-Cache im gemeinsamen Programmordner unter `VoxDrop/Modelle`. Einstellungen, Verlauf und temporäre Medien bleiben im Benutzerprofil. Ein für die GUI gesetztes `VOXDROP_PROFILE` wählt ein isoliertes Profil samt eigenem Modellspeicher. `VOXDROP_MODEL_DATA` kann für einen gezielten Installationstest einen separaten Modellspeicher wählen. CLI-Werkzeuge erhalten die Pfade ausdrücklich über `--state-dir`, `--model-data` oder `--data-dir`.
+Das Desktop-Standardprofil liegt unter `~/Library/Application Support/VoxDrop` beziehungsweise `%LOCALAPPDATA%\VoxDrop`. Unter macOS liegen Modellgewichte und Download-Cache im Unterordner `data` des Benutzerprofils, auch bei AppTranslocation. Einstellungen, Verlauf und temporäre Medien bleiben im Benutzerprofil. Ein für die GUI gesetztes `VOXDROP_PROFILE` wählt ein isoliertes Profil samt eigenem Modellspeicher. `VOXDROP_MODEL_DATA` kann für einen gezielten Installationstest einen separaten Modellspeicher wählen. CLI-Werkzeuge erhalten die Pfade ausdrücklich über `--state-dir`, `--model-data` oder `--data-dir`.
 
 | Pfad im Profil | Inhalt |
 | --- | --- |
 | `config.json` | Ordner und Verarbeitungseinstellungen |
 | `layout.ini` | Spaltenbreiten und weitere GUI-Einstellungen |
-| `data/models/` | Modellgewichte bei Windows und isolierten Profilen |
-| `data/huggingface/` | Modell-Cache bei Windows und isolierten Profilen |
+| `data/models/` | Modellgewichte unter macOS und bei Quellstarts |
+| `data/huggingface/` | Modell-Cache unter macOS und bei Quellstarts |
 | `service/jobs.sqlite3` | Historie und Warteschlange, SQLite mit WAL |
 | `service/jobs/<id>/` | Temporäre Medien-/Transkript-Arbeitsdateien |
 | `service/service.log` | Dienstdiagnose |
@@ -296,7 +296,7 @@ Die zentrale Konfiguration enthält `folders`, `include_subfolders`, `create_out
 
 Abgelegte Ordner lösen einen einmaligen Scan aus und erzeugen persistente Aufträge mit `folder_drop` in ihren gespeicherten Einstellungen. Die dauerhafte Konfiguration behält ihre bisherigen Ordner. Für die Ablage gilt stets TXT neben Original. Bei rekursiver Überwachung sperrt die GUI den Zielunterordner, und der Dienst erzwingt dieselbe Regel. Versteckte Ordner, Symlinks/Reparse-Points und abweichende Dateisystemgeräte werden beim rekursiven Scan übersprungen.
 
-Modell-Downloads benötigen Internet. Die eigentliche Verarbeitung schaltet Hugging Face in den Offline-Modus. SMB-Verbindungen werden durch das Betriebssystem bereitgestellt. Die Mac-Installation legt Downloads unter `VoxDrop/Modelle/models` und `VoxDrop/Modelle/huggingface` ab. Beim beauftragten Update übernimmt `macos/install.py` die bisherigen Modelle aus dem Benutzerprofil und setzt dort einen Kompatibilitätsverweis auf den neuen Speicher.
+Modell-Downloads benötigen Internet. Die eigentliche Verarbeitung schaltet Hugging Face in den Offline-Modus. SMB-Verbindungen werden durch das Betriebssystem bereitgestellt. Beim ersten Start im Mac-Standardprofil übernimmt VoxDrop gepinnte Modelldateien aus `/Applications/VoxDrop/Modelle`. Auch der frühere Installer unter `~/Applications` und sein Symlink `data` werden berücksichtigt. Die Migration prüft vorhandene Zieldateien und neue Kopien per SHA-256. Sie verwendet bei Bedarf Dateien aus dem gepinnten Hub-Snapshot und lässt den alten Download-Cache am Ursprungsort. Die Markierung `.modelle-1.8-importiert` im Profil verhindert, dass bewusst entfernte Modelle beim nächsten Start wieder erscheinen. Der nächste Download verwendet `data/huggingface`.
 
 ## macOS einrichten und starten
 
@@ -354,7 +354,7 @@ Für andere Versionen die aus `macos/Info.plist` erzeugten Dateinamen verwenden.
 
 Die Distribution ist ad hoc signiert. Der Nutzer hat die Verwendung eines kostenpflichtigen Apple-Developer-Kontos abgelehnt. Auf einem neuen Mac gehört daher die einmalige Bestätigung unter „Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen“ zum Installationsablauf. [Apples Anleitung](https://support.apple.com/de-de/102445)
 
-Bei der ersten macOS-Warnung „Fertig“ wählen und anschließend die App unter „Datenschutz & Sicherheit“ freigeben. „In den Papierkorb“ entfernt die installierte App. Den gesamten Ordner aus der DMG mit dem Finder nach Programme kopieren und die darin enthaltene App öffnen. Ein Start direkt aus der DMG oder aus einem von macOS geschützten Zwischenpfad kann den vorgesehenen beschreibbaren Modellspeicher verfehlen. In der Oberfläche muss bei einer Ordnerinstallation `VoxDrop/Modelle` als Modellspeicher erscheinen.
+Bei der ersten macOS-Warnung „Fertig“ wählen und anschließend die App unter „Datenschutz & Sicherheit“ freigeben. „In den Papierkorb“ entfernt die installierte App. Den gesamten Ordner aus der DMG mit dem Finder nach Programme kopieren und die darin enthaltene App öffnen. Bei AppTranslocation muss die Oberfläche denselben Modellspeicher `~/Library/Application Support/VoxDrop/data` anzeigen und der Download dort schreiben können.
 
 Für überwachte Ordner unter „Dokumente“, auf dem Schreibtisch oder auf Netzvolumes kann macOS eine zusätzliche Dateizugriffsfreigabe verlangen. Diese im normalen Einrichtungsablauf bestätigen und den Ordner vor dem unbeaufsichtigten Betrieb prüfen. Bei einem Login-Test die App nicht selbst öffnen: erst den tatsächlichen automatischen App-/Dienststart nachweisen, danach eine neue Testaufnahme in einem freigegebenen überwachten Ordner ablegen.
 

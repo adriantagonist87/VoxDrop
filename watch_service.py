@@ -2385,6 +2385,10 @@ def main(argv=None):
                 args.state_dir.parent, Path(__file__).resolve().parents[3]
             ):
                 print("resume")
+            if args.model_data == args.state_dir.parent / "data" and not os.getenv("VOXDROP_MODEL_DATA"):
+                app_upgrade.migrate_model_store(args.model_data, [
+                    Path("/Applications/VoxDrop/Modelle"), Path.home() / "Applications/VoxDrop/Modelle",
+                ])
             return 0
         if args.command == "validate-settings":
             read_settings(args.config)

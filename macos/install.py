@@ -8,6 +8,7 @@ import shutil
 import signal
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -58,33 +59,13 @@ def stop_processes(commands):
     return bool(matching)
 
 
-def migrate_models(profile, target):
-    previous = profile / "data"
-    if previous.is_symlink():
-        if previous.resolve() != target.resolve():
-            raise ValueError("Der bisherige Modellspeicher verweist auf einen anderen Ordner.")
-        return False
-    if not previous.exists():
-        return False
-    if target.exists():
-        if any(target.iterdir()):
-            raise ValueError("Beide Modellordner enthalten Daten. Die Bestände müssen zuerst geprüft werden.")
-        target.rmdir()
-    shutil.move(str(previous), str(target))
-    try:
-        previous.symlink_to(target, target_is_directory=True)
-    except OSError:
-        shutil.move(str(target), str(previous))
-        raise
-    return True
-
-
 def start_service(app, profile, data):
     # Ownership belongs to the native app, including after an update/rollback.
     (profile / 'service').mkdir(parents=True, exist_ok=True)
     with (profile / 'service/desktop-start.log').open('ab') as log:
         subprocess.Popen([str(app / 'Contents/MacOS/VoxDrop'), '--background'],
-            env={**os.environ, 'VOXDROP_PROFILE':str(profile), 'VOXDROP_MODEL_DATA':str(data)},
+            env={**os.environ, 'VOXDROP_PROFILE':str(profile),
+                 **({'VOXDROP_MODEL_DATA':str(data)} if data != profile / "data" else {})},
             stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
 
 
@@ -108,7 +89,11 @@ def install(source, applications, profile):
     destination = applications / "VoxDrop"
     app = destination / "VoxDrop.app"
     legacy = applications / "VoxDrop.app"
-    data = destination / "Modelle"
+    from app_upgrade import migrate_model_store
+
+    previous_data = destination / "Modelle"
+    override = os.environ.get("VOXDROP_MODEL_DATA")
+    data = Path(override).expanduser().absolute() if override else profile / "data"
     native_profile = Path.home() / "Library/Application Support/VoxDrop"
     agent = Path.home() / "Library/LaunchAgents/local.voxdrop.worker.plist"
     agent_bytes = agent.read_bytes() if profile == native_profile and agent.exists() else None
@@ -118,12 +103,12 @@ def install(source, applications, profile):
             candidate.is_symlink() or bundle_identifier(candidate) != "local.voxdrop"
         ):
             raise ValueError(f"Am App-Pfad liegt eine andere Anwendung: {candidate}")
-    if destination.is_symlink() or data.is_symlink() or profile.is_symlink():
+    if destination.is_symlink() or previous_data.is_symlink() or profile.is_symlink():
         raise ValueError("Der Installations- oder Datenordner ist ein unerwarteter Symlink.")
     commands = {
         " ".join(worker_command(candidate, profile, model_data, utf8=utf8)).replace(' run ', f' {action} ')
         for candidate in candidates
-        for model_data in (profile / "data", data)
+        for model_data in (previous_data, profile / "data", data)
         for utf8 in (True, False)
         for action in ('run', 'supervise')
     }
@@ -132,7 +117,7 @@ def install(source, applications, profile):
         expected = [
             worker_command(candidate, profile, model_data, utf8=utf8)
             for candidate in candidates
-            for model_data in (profile / "data", data)
+            for model_data in (previous_data, profile / "data", data)
             for utf8 in (True, False)
         ] + [[str(candidate / "Contents/MacOS/VoxDrop"), "--background"] for candidate in candidates]
         if existing.get("Label") != "local.voxdrop.worker" or existing.get("ProgramArguments") not in expected:
@@ -142,7 +127,7 @@ def install(source, applications, profile):
     destination.mkdir(exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix=".voxdrop-install-", dir=destination))
     prepared = stage / "VoxDrop.app"
-    closed = restart = moved_models = installed = succeeded = False
+    closed = restart = installed = succeeded = False
     backups = []
     lock = None
     try:
@@ -172,7 +157,8 @@ def install(source, applications, profile):
         if (profile / "service").is_dir():
             lock = (profile / "service/service.lock").open("a")
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        moved_models = migrate_models(profile, data)
+        if not override:
+            migrate_model_store(data, [previous_data])
         for index, candidate in enumerate(candidates):
             if candidate.exists():
                 backup = stage / f"previous-{index}.app"
@@ -216,14 +202,12 @@ def install(source, applications, profile):
             shutil.rmtree(app)
         for backup, previous in backups:
             backup.rename(previous)
-        if moved_models:
-            (profile / "data").unlink()
-            shutil.move(str(data), str(profile / "data"))
         if agent_bytes:
             agent.write_bytes(agent_bytes)
         if restart or closed:
             previous = next(candidate for candidate in candidates if candidate.exists())
-            start_service(previous, profile, profile / "data")
+            rollback_data = previous_data if previous == app and previous_data.is_dir() else profile / "data"
+            start_service(previous, profile, data if override else rollback_data)
         raise
     finally:
         if lock:
@@ -250,6 +234,7 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     try:
         main()
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
