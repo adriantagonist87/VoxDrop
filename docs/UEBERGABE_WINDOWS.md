@@ -1,5 +1,9 @@
 # Übergabeauftrag für Codex auf dem Windows-PC
 
+## Stable 1.8.0 mit gemeinsamem Update-Helfer, 8. Dezember 2026
+
+Der Windows-x64-Download von 1.8.0 verwendet `b7fa4cb1ff4ed2023dd50c1d3c7aa691be018a24` und dieselbe `runtime-2ce5d3d2adcc` wie Windows 1.6.0. Der GitHub-Pflichtcheck hat Signatur und Dateitausch mit Rücksetzung auf Windows sowie 313 modellfreie Regressionen erfolgreich geprüft. Native CUDA- und Mikrofonprüfungen auf einem Windows-PC wurden für 1.8.0 nicht wiederholt. Der bestehende Befund zum Grafik-Watchdog und die Schutzmaßnahmen gelten weiter. [Release](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.8.0) · [Mac-/Windows-Prüfnachweise](PROJEKTSTATUS.md#gemeinsames-stable-release-180-mit-in-app-updates-8-dezember-2026)
+
 ## Gemeinsamer Stand 1.6.0, 8. Dezember 2026
 
 Der Mac-Abgleich übernimmt den vollständigen Paketcommit `5aed5c184cefeb27b0cde2f375c65a39623be99a` der Windows-Version 1.6.0 vom 26.11.2026. macOS verwendet denselben Desktop-Code. Der Mac-Build ergänzt Qt Multimedia für den Player und prüft vor der Papierkorbaktion den lokalen Datenträger. Die folgenden Windows-Einzelprüfungen dokumentieren die ursprüngliche Übergabe. [Mac-Prüfnachweis und Paketstand](PROJEKTSTATUS.md#mac-mini-auf-windows-stable-funktionsstand-1-dezember-2026)

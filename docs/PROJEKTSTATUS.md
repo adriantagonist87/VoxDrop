@@ -1,5 +1,18 @@
 # Projektstatus VoxDrop
 
+## Gemeinsames Stable-Release 1.8.0 mit In-App-Updates, 8. Dezember 2026
+
+**VoxDrop 1.8.0 Build 30** läuft auf dem Mac mini und ist gemeinsam mit dem Windows-x64-Paket als stabiler GitHub-Release veröffentlicht. Beide Pakete verwenden Code `b7fa4cb1ff4ed2023dd50c1d3c7aa691be018a24`, zusammengeführt über PR #43. Die sieben Release-Assets stimmen mit den lokalen Dateien in Größe und SHA-256 überein. Das Update-Manifest signiert Paketgröße und SHA-256 für beide Plattformen mit Ed25519. [Stable-Release](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.8.0) · [PR #43](https://github.com/adriantagonist87/VoxDrop/pull/43)
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Mac-Update im isolierten Profil | 1.7.9 als künstliche Ausgangsversion mit Update-Helfer startete eine Qwen-Transkription auf Metal. Der QML-Klick plante den Neustart. Der Helfer prüfte das signierte 1.8.0-Paket, ersetzte die App und öffnete sie über LaunchServices. Der erste Auftrag war vor dem Austausch fertig. Der zweite startete nach dem Neustart. Beide TXT vorhanden, Medien-SHA-256 unverändert, SQLite-Integrität bestätigt. Nach Veröffentlichung fand derselbe Helfer 1.8.0 über das öffentliche GitHub-Manifest und lud das signaturgeprüfte Paket bytegleich ohne Anmeldung. |
+| Produktiver Mac mini | 1.8.0 mit tiefer Signaturprüfung und 61 verifizierten Paketdateien installiert und normal gestartet. Vorgänger-App, Einstellungen und SQLite gesichert. Neun bestehende Aufträge, 148 Modell-/Cache-Einträge, Einstellungen, Fensterlayout und Anmeldestart abgeglichen. Der persönliche Stimmprofil-Code wurde aus der zuvor installierten Version 1.7.0 übernommen. |
+| Mac-Regression | macOS 27.2 arm64, Python 3.12.13, Qt 6.10.2. 324 Fälle offscreen, davon 312 bestanden und zwölf Plattformskips. Drei Cocoa-Fokusfälle schlugen in der aktuellen Sitzung sowohl mit 1.8.0 als auch mit dem vorher installierten 1.7.0-Commit `6b40f438086ae7a2a66b37e3acba4324563ccde5` fehl. Betroffen waren das Wiederanzeigen nach Vollbild-Minimierung und Escape in zwei bestehenden Dialogen. Der getrennte native Update-Test bestand. |
+| Windows | GitHub-Runner Windows 2025, Go 1.27.4 und Python 3.12.13. Signaturprüfung, Windows-Dateitausch und Rollback mit getrennten Modell-/Laufzeitordnern bestanden. 324 modellfreie Regressionen, davon 313 bestanden und elf übersprungen. 111 Dateien des veröffentlichten x64-ZIP verifiziert. Die Inferenz und das Mikrofon wurden für 1.8.0 auf einem physischen Windows-PC nicht erneut geprüft. [Windows-Pflichtcheck](https://github.com/adriantagonist87/VoxDrop/actions/runs/48085579404) |
+
+Für die einmalige Umstellung von älteren Versionen ersetzt die neue Ausgabe das App-Paket im bisherigen Programmordner. Danach ist **Nach Updates suchen** unter **Einstellungen → App & Daten** verfügbar. [Installation und Updates](../README.md#updates)
+
 ## GitHub-Abgleich mit Windows 1.6.0, 8. Dezember 2026
 
 Referenz ist der korrigierte Windows-Download vom 26.11.2026 mit Code `5aed5c184cefeb27b0cde2f375c65a39623be99a`. Der Windows-Tag steht für die zuerst veröffentlichte Revision. Der Mac-Abgleich enthält den vollständigen Paketcommit. Damit stehen Popup-Player, Modellverwaltung und Downloadanzeige, Mehrfachauswahl mit vorausgewähltem Erhalt der Originale, manuelle Drops auch auf SMB sowie Überwachungsschalter und Stoppauswahl im gemeinsamen Quellstand. QML und Controller sind identisch zum korrigierten Windows-Paket. [Windows-Release](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.6.0-windows)
