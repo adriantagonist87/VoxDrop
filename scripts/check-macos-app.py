@@ -55,15 +55,16 @@ def main():
                 print('Passed: '+label,flush=True)
                 return
         raise AssertionError(label+': '+api.message+'; '+str(api.content_status))
-    def click_playback():
+    def click_button(name):
         def find(item):
-            if item.objectName()=='queuePlaybackButton':return item
+            if item.objectName()==name:return item
             for child in item.childItems():
                 value=find(child)
                 if value is not None:return value
         button=find(window.contentItem());assert button is not None and button.isEnabled()
-        assert (button.width(),button.height())==(44,44)
-        point=button.mapToScene(QPointF(22,22)).toPoint()
+        if name=='queuePlaybackButton':
+            assert (button.width(),button.height())==(44,44)
+        point=button.mapToScene(QPointF(button.width()/2,button.height()/2)).toPoint()
         QTest.mouseClick(window,Qt.MouseButton.LeftButton,Qt.KeyboardModifier.NoModifier,point)
     try:
         presenter.show();api.start();wait(lambda:api.ready and not api.busy,'prepare')
@@ -83,16 +84,28 @@ def main():
         active_id=api.snapshot['current']['id']
         if active_id not in before:
             before.insert(0,active_id)
-        started=time.monotonic();click_playback()
+        click_button('queuePlaybackButton')
+        QTest.qWait(200);click_button('cancelStopProcessingButton');QTest.qWait(200)
+        assert not api.snapshot.get('queue_paused') and api.snapshot['current']['id']==active_id
+        click_button('queuePlaybackButton')
+        QTest.qWait(200)
+        started=time.monotonic();click_button('stopProcessingNowButton')
         wait(lambda:api.snapshot.get('queue_paused') and not api.snapshot.get('current') and not api.state['processingStopping'],'stop')
         report['stop_seconds']=round(time.monotonic()-started,3)
         assert [row['id'] for row in api.snapshot['queue']]==before
         assert not list((profile/'service/jobs').glob('*/transcription-*'))
         report['queue_preserved_on_stop']=True
         api.setGpuBudget(50);wait(lambda:not api.busy,'save budget')
-        click_playback()
+        click_button('queuePlaybackButton')
         wait(lambda:api.snapshot.get('current') is not None,'resumed inference')
         assert not module.read_settings()['monitoring']
+        click_button('queuePlaybackButton')
+        QTest.qWait(200);click_button('finishCurrentThenPauseButton')
+        wait(lambda:api.snapshot.get('queue_paused') and not api.snapshot.get('current')
+             and sum(path.with_suffix('.txt').exists() for path in media)==1,
+             'finish one recording then pause',90)
+        report['cancel_and_graceful_stop']=True
+        click_button('queuePlaybackButton')
         wait(lambda:all(path.with_suffix('.txt').is_file() for path in media)
              and not api.snapshot.get('current') and not api.snapshot.get('waiting'), 'real export and content reuse',90)
         for path in media:

@@ -140,7 +140,7 @@ def install(source, applications, profile):
 
     applications.mkdir(parents=True, exist_ok=True)
     destination.mkdir(exist_ok=True)
-    stage = Path(tempfile.mkdtemp(prefix=".voxdrop-install-", dir=applications))
+    stage = Path(tempfile.mkdtemp(prefix=".voxdrop-install-", dir=destination))
     prepared = stage / "VoxDrop.app"
     closed = restart = moved_models = installed = succeeded = False
     backups = []
@@ -244,7 +244,7 @@ def main():
     if applications is None:
         personal = Path.home() / "Applications"
         applications = personal if (personal / "VoxDrop.app").exists() or (personal / "VoxDrop").exists() else Path("/Applications")
-        if not os.access(applications, os.W_OK):
+        if not (applications / "VoxDrop").is_dir() and not os.access(applications, os.W_OK):
             applications = personal
     install(args.bundle.resolve(), applications.expanduser().absolute(), args.profile.expanduser().absolute())
 
