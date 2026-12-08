@@ -1,8 +1,18 @@
 # Projektstatus VoxDrop
 
+## GitHub-Abgleich mit Windows 1.6.0, 8. Dezember 2026
+
+Referenz ist der korrigierte Windows-Download vom 26.11.2026 mit Code `5aed5c184cefeb27b0cde2f375c65a39623be99a`. Der Windows-Tag steht für die zuerst veröffentlichte Revision. Der Mac-Abgleich enthält den vollständigen Paketcommit. Damit stehen Popup-Player, Modellverwaltung und Downloadanzeige, Mehrfachauswahl mit vorausgewähltem Erhalt der Originale, manuelle Drops auch auf SMB sowie Überwachungsschalter und Stoppauswahl im gemeinsamen Quellstand. QML und Controller sind identisch zum korrigierten Windows-Paket. [Windows-Release](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.6.0-windows)
+
+Auf macOS 27.2 arm64 erneut aus `7002a77ff869c6a491478c1a73e007578c975aa6` gebaut. VoxDrop 1.6.0 Build 28 bestand die tiefe Signaturprüfung und die Prüfung aller 52 Programmdateien. Mit Python 3.12.13 und Qt 6.10.2 unter Cocoa liefen 317 Tests in 85,022 Sekunden, davon 306 bestanden und elf Windows-spezifische Skips. Die Suite prüfte unter anderem Wiedergabe, Mehrfachlöschung, Modellverwaltung sowie Import und Export. Für die Funktionsprüfung wurden synthetische Dateien und getrennte Modellspeicher verwendet.
+
+Der Start über den Swift-Launcher, echte Qwen-Transkription auf Metal und Wiederaufnahme nach absichtlich ausgelöstem Dienst- und App-Verlust bestanden in einem isolierten Profil. Zusätzlich bestand Whisper Large v3 Turbo mit Stilleüberspringen und Sprecherzuordnung auf Metal. Der native Layouttest bei 125 % und Mindestfenstergröße lief mit 8.000 Warte- und 20.000 Verlaufseinträgen ohne QML-Meldungen. Die kombinierte Suite meldete einmal eine erneute Qt-Stilsetzung nach dem Laden von QML; im separaten Paket-Layouttest trat sie nicht auf.
+
+Auf dem Mac mini läuft bereits der lokale Entwicklungsstand 1.7.0 Build 29 mit persönlichen Stimmprofilen auf derselben Funktionsbasis. Das installierte Paket nennt `6b40f438086ae7a2a66b37e3acba4324563ccde5` als Code-Commit. Die produktive Installation war beim Abgleich nicht Teil der Prüfung. Für Dritte ist weiterhin die Mac-DMG 1.5.0 veröffentlicht. [Mac-Download](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.5.0)
+
 ## Mac mini auf Windows-Stable-Funktionsstand, 1. Dezember 2026
 
-Auf dem Mac mini ist **1.6.0 Build 28** installiert. Das veröffentlichte Windows-Manifest für 1.6.0 Revision 2 nennt `5aed5c184cefeb27b0cde2f375c65a39623be99a`, der Tag noch Revision 1. Der Integrationsbranch `macos/stable-1.6-speaker-plan` führt den Paketcommit mit dem abgeholten `origin/main` (`18b3d1a40de95d9437987436404e237d44e69d5a`) zusammen. Der öffentliche Mac-Download ist weiterhin 1.5.0. Sein Manifest stimmte mit den 44 Programmdateien der vorher installierten App überein. [Windows-Release](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.6.0-windows) · [Mac-Download](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.5.0)
+Am 1. Dezember war auf dem Mac mini zunächst **1.6.0 Build 28** installiert. Das veröffentlichte Windows-Manifest für 1.6.0 Revision 2 nennt `5aed5c184cefeb27b0cde2f375c65a39623be99a`, der Tag noch Revision 1. Der damalige Integrationsbranch `macos/stable-1.6-speaker-plan` führt den Paketcommit mit dem abgeholten `origin/main` (`18b3d1a40de95d9437987436404e237d44e69d5a`) zusammen. Das Manifest des öffentlichen Mac-Downloads 1.5.0 stimmte mit den 44 Programmdateien der vorher installierten App überein. [Windows-Release](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.6.0-windows) · [Mac-Download](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.5.0)
 
 **Installationsnachweis.** macOS 27.2 arm64, Python 3.12.13, Qt 6.10.2. Der installierte Build stammt aus `86b3b127797dcd8bc897a8b5ef07013dd59951f5`. Seine 52 eigenen Paketdateien sind bytegleich zum Funktionstest auf `22facf48958bb70af14f7ae4694f155849e1d7dd`. Manifest und tiefe Signaturprüfung bestanden. Vor dem Austausch wurden die vorige App, Konfiguration, Layout, SQLite-Datenbanken und Anmeldung lokal gesichert. Nachher stimmten Konfiguration und Layout byteweise, der Anmeldeeintrag inhaltlich und alle drei Auftragszeilen vollständig überein. Bei 106 Modell- und Cacheeinträgen blieben Inode, Größe und Änderungszeit erhalten. SQLite-Integrität und Fremdschlüssel bestanden.
 
@@ -14,7 +24,7 @@ Auf dem Mac mini ist **1.6.0 Build 28** installiert. Das veröffentlichte Window
 | Medien und Papierkorb | Echter rekursiver SMB-Drop und Neutranskription neben unverändertem Original. Löschvorschau auf SMB verweigert. Zwei lokale Mehrfachlöschungen mit und ohne Erhalt der Originale, alle sechs künstlichen Papierkorbdateien wiederhergestellt. |
 | Modelle | Erfolgreiche API- und Dateiserverprüfungen für Qwen, Aligner und Sprecher. Frischer Sprecherdownload inklusive Transferanzeige und Prüfsummen in einem Testspeicher. Bestätigtes Entfernen im Leerlauf mit synthetischem Modell und verlinktem HF-Snapshot. |
 
-Der vorliegende native Windows-Abnahmebericht gehört zum veröffentlichten Windows-Paket. Der Windows-Pflichtcheck für den neuen Integrationsbranch steht aus. Das neue Kapitel für persönliche Stimmen beschreibt den geplanten Dateiimport, Mikrofonassistenten, Modellvergleich und die Abnahme mit getrennten Aufnahmen. [Persönliche Stimmprofile](PERSOENLICHE_STIMMPROFILE.md)
+Der native Windows-Abnahmebericht gehört zum veröffentlichten Windows-Paket. Die Arbeit an persönlichen Stimmen wird separat geführt. [Persönliche Stimmprofile](PERSOENLICHE_STIMMPROFILE.md)
 
 ## Windows Stable 1.6.0, korrigierter Download vom 26.11.2026
 

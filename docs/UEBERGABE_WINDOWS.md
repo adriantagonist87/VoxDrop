@@ -1,5 +1,9 @@
 # Übergabeauftrag für Codex auf dem Windows-PC
 
+## Gemeinsamer Stand 1.6.0, 8. Dezember 2026
+
+Der Mac-Abgleich übernimmt den vollständigen Paketcommit `5aed5c184cefeb27b0cde2f375c65a39623be99a` der Windows-Version 1.6.0 vom 26.11.2026. macOS verwendet denselben Desktop-Code. Der Mac-Build ergänzt Qt Multimedia für den Player und prüft vor der Papierkorbaktion den lokalen Datenträger. Die folgenden Windows-Einzelprüfungen dokumentieren die ursprüngliche Übergabe. [Mac-Prüfnachweis und Paketstand](PROJEKTSTATUS.md#mac-mini-auf-windows-stable-funktionsstand-1-dezember-2026)
+
 ## Mehrfachauswahl und Modelllöschung bei Leerlauf, 26.11.2026
 
 Geprüfter Code `5aed5c184cefeb27b0cde2f375c65a39623be99a` auf [`fix/keep-original-on-delete`](https://github.com/adriantagonist87/VoxDrop/tree/fix/keep-original-on-delete), [PR #38](https://github.com/adriantagonist87/VoxDrop/pull/38). Windows nativ mit künstlichem 20er-Verlauf, Papierkorb und Modell-Löschdialog im Leerlauf geprüft. 303 modellfreie Tests bestanden, 14 übersprungen. Windows Stable ist 1.6.0.

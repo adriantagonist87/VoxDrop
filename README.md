@@ -35,6 +35,13 @@ Für die Rückkehr zur GPU wähle unter **Einstellungen → Transkription** das 
 - **Aufträge steuern und Ergebnisse wiederfinden.** Ändere die Reihenfolge, halte die Verarbeitung an oder starte einen Auftrag erneut. Suche im Verlauf nach Dateinamen oder im Transkripttext. Eine erneute Transkription erhält eine eigene TXT-Datei.
 - **Daten sichern und mitnehmen.** Unter **Einstellungen → Import & Export** kannst du Einstellungen, Verlauf und Warteschlange sichern. Modelle sowie Aufnahmen und TXT-Dateien lassen sich separat dazuwählen. Der Import zeigt dir vorab die enthaltenen Daten und lässt dich Ordner auf dem Zielgerät zuordnen.
 
+### Ab VoxDrop 1.6.0
+
+- **Aufnahmen aus dem Verlauf anhören.** Der kleine Player bietet einen Zeitbalken, Lautstärke und Wiedergabetempo mit erhaltener Tonhöhe. Er öffnet auch Aufnahmen, deren Transkription fehlgeschlagen ist.
+- **Verlauf aufräumen.** Markiere mehrere Einträge und entferne sie gemeinsam. Die Originalaufnahmen bleiben standardmäßig erhalten. Die Löschvorschau zeigt, welche Dateien in den Papierkorb kommen. Auf Netzlaufwerken ist diese Aktion gesperrt.
+- **Modelle verwalten.** Sieh nach, welche Modelle wie viel Platz belegen, und entferne einzelne Modelle im Leerlauf. Downloads zeigen Fortschritt und Übertragungsrate. Die Erreichbarkeit der Modellserver kannst du separat prüfen.
+- **Überwachung und Verarbeitung getrennt steuern.** Schalte die Ordnerüberwachung direkt in der Arbeitsübersicht ein oder aus. Beim Stopp kannst du den laufenden Auftrag sofort unterbrechen oder ihn fertigstellen und anschließend die Warteschlange anhalten.
+
 ### Geplant · Persönliche Stimmprofile
 
 Über einen eigenen Einstellungsreiter soll jede Person eine Soloaufnahme laden oder einen längeren Text am Mikrofon vorlesen können. VoxDrop soll daraus lokal ein Stimmprofil bilden und bei eindeutiger Übereinstimmung den hinterlegten Namen ins Transkript schreiben. Gäste und unsichere Treffer behalten eine nummerierte Sprecherbezeichnung. [Modellwahl, Ablauf und Prüfplan](docs/PERSOENLICHE_STIMMPROFILE.md)
