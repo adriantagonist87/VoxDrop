@@ -1,5 +1,17 @@
 # Projektstatus VoxDrop
 
+## macOS-Modellspeicher nach AppTranslocation, 8. Dezember 2026
+
+**Geprüfter Fix** `bad7c055e97add91a6366d7b403e52ebcb8c1282`, macOS 27.2 arm64, Python 3.12.13. In 1.8.0 konnte der Finder die korrekt installierte App unter einem temporären Elternordner starten. Der Download-Handler brach vor dem ersten Netzwerkzugriff ab. Der Fix verwendet im Standardprofil `~/Library/Application Support/VoxDrop/data` und prüft die Schreibbarkeit dort. Die Installation aus der veröffentlichten 1.8.0-DMG enthält noch den bisherigen Code.
+
+| Prüfung | Beobachtung |
+| --- | --- |
+| Download aus der DMG | Lokales Testpaket mit Firefox über Loopback heruntergeladen, SHA-256 `90789a5a5b75866a3b61d519742e1b991a6d70dd488f057c2f1fcb4c58373907`. Quarantäneattribut der DMG gelesen. Gesamten Ordner mit dem Finder nach `~/Applications` kopiert und die App über den Finder geöffnet. Prozesspfad unter `AppTranslocation` bestätigt. |
+| Leeres Profil und Neustart | Zum Schutz der laufenden Installation die Finder-Kopie über LaunchServices mit separatem `VOXDROP_PROFILE` gestartet. Prozess und schreibgeschützten Mount bestätigt. Über „Modelle herunterladen“ Qwen, Aligner und Sprechererkennung bis „Modelle sind einsatzbereit“ eingerichtet. Nach Cmd-Q und Neustart mit neuer Translocation-Adresse erkannte die App dieselben Modelle. Gatekeeper und Quarantäneattribute wurden für die Abnahme nicht manuell verändert. |
+| Inferenz | Aus dem neu gestarteten translozierten Bundle mit dessen Engine und genau diesem Modellspeicher eine synthetische deutsche WAV auf Metal verarbeitet. Das Transkript enthielt die drei erwarteten Textstellen und zwei Sprecherlabels. SHA-256 der Aufnahme blieb gleich. Der separate QML-/Dienstlauf mit einem frischen Download lieferte ebenfalls zwei Sprecher. |
+| Upgrade von 1.8.0 | In einer separaten Kopie der bisherigen App eine Sprachaufnahme verarbeitet, dann die korrigierte App mit dem lokalen Installer eingespielt. Einstellungen, Verlaufseintrag und SQLite-Integrität abgeglichen. Qwen, Aligner, Whisper und pyannote aus dem Altbestand übernommen. Alle 35 unterschiedlichen Manifestdateien bestanden SHA-256. Die erneute Einrichtung beider Konfigurationen meldete jeweils 0 übertragene Bytes. |
+| Automatisierte Regression | `QT_QPA_PLATFORM=offscreen python -B -m unittest discover -s tests -v` mit dem Bundle-Interpreter, isoliertem Profil und gepinnten DOVER-Paketen. 328 Fälle, davon 316 bestanden und 12 plattformspezifisch übersprungen. Der neue GUI-Test verwendet denselben Pfad für Standard- und Testprofil und einen App-Elternordner namens `d`. Er prüft den Aufruf des Downloadprozesses und den konkreten Schreibfehler am angezeigten Ziel. |
+
 ## Gemeinsames Stable-Release 1.8.0 mit In-App-Updates, 8. Dezember 2026
 
 **VoxDrop 1.8.0 Build 30** läuft auf dem Mac mini und ist gemeinsam mit dem Windows-x64-Paket als stabiler GitHub-Release veröffentlicht. Beide Pakete verwenden Code `b7fa4cb1ff4ed2023dd50c1d3c7aa691be018a24`, zusammengeführt über PR #43. Die sieben Release-Assets stimmen mit den lokalen Dateien in Größe und SHA-256 überein. Das Update-Manifest signiert Paketgröße und SHA-256 für beide Plattformen mit Ed25519. [Stable-Release](https://github.com/adriantagonist87/VoxDrop/releases/tag/v1.8.0) · [PR #43](https://github.com/adriantagonist87/VoxDrop/pull/43)
